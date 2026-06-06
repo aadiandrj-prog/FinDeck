@@ -1,0 +1,3 @@
+[console_scripts]
+FinDeck = qrpie.cli:main
+FinDeck-app = qrpie.streamlit_app:main

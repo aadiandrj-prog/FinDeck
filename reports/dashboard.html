@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quantitative Risk &amp; Portfolio Intelligence Engine</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7f8;
+      --panel: #ffffff;
+      --panel-strong: #eef4f2;
+      --text: #172126;
+      --muted: #64727a;
+      --line: #d9e2e2;
+      --teal: #147d7e;
+      --blue: #2f5f98;
+      --gold: #b3831b;
+      --red: #b84a52;
+      --green: #2f7d52;
+      --shadow: 0 12px 28px rgba(24, 39, 45, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    .shell {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 20px;
+      align-items: center;
+      padding: 20px 0 18px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    h1 {
+      font-size: clamp(24px, 4vw, 42px);
+      line-height: 1.05;
+      font-weight: 780;
+      letter-spacing: 0;
+    }
+
+    .meta {
+      display: grid;
+      gap: 6px;
+      justify-items: end;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 8px 0 18px;
+    }
+
+    .pipeline div {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 12px 14px;
+      min-height: 64px;
+      box-shadow: var(--shadow);
+    }
+
+    .pipeline span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 760;
+      margin-bottom: 7px;
+    }
+
+    .pipeline strong {
+      display: block;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 12px 0 18px;
+    }
+
+    .metric-card, .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric-card {
+      min-height: 132px;
+      padding: 16px;
+      display: grid;
+      align-content: space-between;
+      gap: 8px;
+    }
+
+    .metric-card span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 760;
+      text-transform: uppercase;
+    }
+
+    .metric-card strong {
+      font-size: clamp(22px, 3vw, 32px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .metric-card small {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(360px, 0.65fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .panel {
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .panel h2 {
+      font-size: 16px;
+      line-height: 1.2;
+      font-weight: 780;
+    }
+
+    .panel-header span {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 280px;
+    }
+
+    .short-chart {
+      height: 220px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      text-align: right;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 780;
+    }
+
+    td:first-child, th:first-child { text-align: left; }
+
+    .allocation-table td:first-child,
+    .allocation-table th:first-child {
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .bar-track {
+      height: 10px;
+      min-width: 86px;
+      background: #e8eeee;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-track span {
+      display: block;
+      height: 100%;
+      background: var(--teal);
+      border-radius: 999px;
+    }
+
+    .side {
+      display: inline-grid;
+      min-width: 50px;
+      justify-content: center;
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 780;
+    }
+
+    .side.buy {
+      color: var(--green);
+      background: rgba(47, 125, 82, 0.12);
+    }
+
+    .side.sell {
+      color: var(--red);
+      background: rgba(184, 74, 82, 0.12);
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 18px 0 8px;
+    }
+
+    @media (max-width: 980px) {
+      .shell { padding: 16px; }
+      .topbar { grid-template-columns: 1fr; }
+      .meta { justify-items: start; white-space: normal; }
+      .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .shell { padding: 12px; }
+      .pipeline, .metrics { grid-template-columns: 1fr; }
+      .panel { padding: 12px; }
+      canvas { height: 240px; }
+      th, td { padding: 9px 6px; font-size: 12px; }
+      .panel-header { align-items: start; flex-direction: column; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <h1>Quantitative Risk &amp; Portfolio Intelligence Engine</h1>
+      <div class="meta">
+        <span>Training: 2022-01-03 to 2022-12-20</span>
+        <span>Backtest: 2022-12-21 to 2025-11-12</span>
+      </div>
+    </header>
+
+    <section class="pipeline" aria-label="Engine pipeline">
+      <div><span>Layer 01</span><strong>Data &amp; Simulation</strong></div>
+      <div><span>Layer 02</span><strong>Optimization</strong></div>
+      <div><span>Layer 03</span><strong>Event-Driven Backtest</strong></div>
+      <div><span>Layer 04</span><strong>Risk &amp; Analytics</strong></div>
+    </section>
+
+    <section class="metrics" aria-label="Risk metrics">
+      
+            <article class="metric-card">
+              <span>Final Equity</span>
+              <strong>$1,327,079</strong>
+              <small>Capital after event-driven execution</small>
+            </article>
+            
+
+            <article class="metric-card">
+              <span>Total Return</span>
+              <strong>32.71%</strong>
+              <small>Cumulative out-of-sample performance</small>
+            </article>
+            
+
+            <article class="metric-card">
+              <span>Ann. Return</span>
+              <strong>9.91%</strong>
+              <small>Compounded annualized return</small>
+            </article>
+            
+
+            <article class="metric-card">
+              <span>Ann. Volatility</span>
+              <strong>18.15%</strong>
+              <small>Realized annualized volatility</small>
+            </article>
+            
+
+            <article class="metric-card">
+              <span>Sharpe</span>
+              <strong>0.44</strong>
+              <small>Excess return per unit volatility</small>
+            </article>
+            
+
+            <article class="metric-card">
+              <span>Max Drawdown</span>
+              <strong>-17.77%</strong>
+              <small>Largest peak-to-trough decline</small>
+            </article>
+            
+
+            <article class="metric-card">
+              <span>VaR 95</span>
+              <strong>1.74%</strong>
+              <small>Historical one-day value at risk</small>
+            </article>
+            
+
+            <article class="metric-card">
+              <span>CVaR 95</span>
+              <strong>2.27%</strong>
+              <small>Average loss inside the 5% tail</small>
+            </article>
+            
+    </section>
+
+    <section class="grid">
+      <div class="stack">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Equity Curve</h2>
+            <span id="optimizerSummary"></span>
+          </div>
+          <canvas id="equityChart" aria-label="Equity curve"></canvas>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Drawdown &amp; Daily Returns</h2>
+            <span>One-day observations</span>
+          </div>
+          <canvas id="riskChart" class="short-chart" aria-label="Drawdown and daily return chart"></canvas>
+        </article>
+      </div>
+
+      <div class="stack">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Allocation &amp; Risk</h2>
+            <span>Optimized weights</span>
+          </div>
+          <table class="allocation-table">
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th>Weight</th>
+                <th>Weight</th>
+                <th>Risk</th>
+                <th>EWMA Vol</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+            <tr>
+              <td>US_EQ</td>
+              <td><div class="bar-track"><span style="width:45.00%"></span></div></td>
+              <td>45.00%</td>
+              <td>40.98%</td>
+              <td>17.72%</td>
+            </tr>
+            
+
+            <tr>
+              <td>INTL_EQ</td>
+              <td><div class="bar-track"><span style="width:55.00%"></span></div></td>
+              <td>55.00%</td>
+              <td>59.02%</td>
+              <td>19.58%</td>
+            </tr>
+            
+
+            <tr>
+              <td>GOVT_BD</td>
+              <td><div class="bar-track"><span style="width:0.00%"></span></div></td>
+              <td>0.00%</td>
+              <td>-0.00%</td>
+              <td>6.06%</td>
+            </tr>
+            
+
+            <tr>
+              <td>CREDIT</td>
+              <td><div class="bar-track"><span style="width:0.00%"></span></div></td>
+              <td>0.00%</td>
+              <td>0.00%</td>
+              <td>8.76%</td>
+            </tr>
+            
+
+            <tr>
+              <td>COMDTY</td>
+              <td><div class="bar-track"><span style="width:0.00%"></span></div></td>
+              <td>0.00%</td>
+              <td>0.00%</td>
+              <td>22.53%</td>
+            </tr>
+            
+            </tbody>
+          </table>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Return Distribution</h2>
+            <span>VaR tail</span>
+          </div>
+          <canvas id="histogramChart" class="short-chart" aria-label="Return distribution"></canvas>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Recent Trades</h2>
+            <span>Latest fills</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Asset</th>
+                <th>Side</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Notional</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+            <tr>
+              <td>2025-05-21</td>
+              <td>US_EQ</td>
+              <td><span class="side buy">BUY</span></td>
+              <td>19.95</td>
+              <td>$176.99</td>
+              <td>$3,530</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-05-21</td>
+              <td>INTL_EQ</td>
+              <td><span class="side sell">SELL</span></td>
+              <td>18.04</td>
+              <td>$181.59</td>
+              <td>$3,276</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-06-19</td>
+              <td>US_EQ</td>
+              <td><span class="side sell">SELL</span></td>
+              <td>35.22</td>
+              <td>$199.85</td>
+              <td>$7,039</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-06-19</td>
+              <td>INTL_EQ</td>
+              <td><span class="side buy">BUY</span></td>
+              <td>31.75</td>
+              <td>$200.77</td>
+              <td>$6,374</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-07-18</td>
+              <td>US_EQ</td>
+              <td><span class="side buy">BUY</span></td>
+              <td>92.90</td>
+              <td>$182.94</td>
+              <td>$16,996</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-07-18</td>
+              <td>INTL_EQ</td>
+              <td><span class="side sell">SELL</span></td>
+              <td>85.59</td>
+              <td>$194.44</td>
+              <td>$16,643</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-08-18</td>
+              <td>US_EQ</td>
+              <td><span class="side buy">BUY</span></td>
+              <td>83.29</td>
+              <td>$191.93</td>
+              <td>$15,987</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-08-18</td>
+              <td>INTL_EQ</td>
+              <td><span class="side sell">SELL</span></td>
+              <td>76.75</td>
+              <td>$214.55</td>
+              <td>$16,466</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-09-16</td>
+              <td>US_EQ</td>
+              <td><span class="side sell">SELL</span></td>
+              <td>47.26</td>
+              <td>$207.83</td>
+              <td>$9,823</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-09-16</td>
+              <td>INTL_EQ</td>
+              <td><span class="side buy">BUY</span></td>
+              <td>41.54</td>
+              <td>$225.96</td>
+              <td>$9,386</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-10-15</td>
+              <td>US_EQ</td>
+              <td><span class="side sell">SELL</span></td>
+              <td>30.82</td>
+              <td>$197.17</td>
+              <td>$6,077</td>
+            </tr>
+            
+
+            <tr>
+              <td>2025-10-15</td>
+              <td>INTL_EQ</td>
+              <td><span class="side buy">BUY</span></td>
+              <td>30.92</td>
+              <td>$210.24</td>
+              <td>$6,501</td>
+            </tr>
+            
+            </tbody>
+          </table>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">Synthetic market data, out-of-sample backtest, historical tail-risk analytics.</footer>
+  </main>
+
+  <script>
+    const data = {"title":"Quantitative Risk & Portfolio Intelligence Engine","risk":{"starting_capital":1000000.0,"final_equity":1327079.2996899267,"total_return":0.3270792996899268,"annualized_return":0.09905615833696424,"annualized_volatility":0.18150167517372093,"sharpe":0.43556710020057454,"sortino":0.7526241821006878,"max_drawdown":-0.17772643332642835,"historical_var_95":0.017393207075581014,"historical_cvar_95":0.022720054998616852,"parametric_var_95":0.018366186831706512,"win_rate":0.5099337748344371,"best_day":0.03989691090647396,"worst_day":-0.03567317351428745,"trailing_30d_volatility":0.196787815754604,"observations":755},"equity":[{"date":"2022-12-21","equity":999850.7450249998,"cash":4850.7450249998365,"turnover":995049.75,"drawdown":0.0,"return":0.0},{"date":"2022-12-22","equity":1002170.7520046085,"cash":4850.7450249998365,"turnover":0.0,"drawdown":0.0,"return":0.002320353303883138},{"date":"2022-12-23","equity":1009008.9228207183,"cash":4850.7450249998365,"turnover":0.0,"drawdown":0.0,"return":0.00682335899589126},{"date":"2022-12-26","equity":1019725.1315525947,"cash":4850.7450249998365,"turnover":0.0,"drawdown":0.0,"return":0.010620529203962725},{"date":"2022-12-27","equity":1022828.3846102495,"cash":4850.7450249998365,"turnover":0.0,"drawdown":0.0,"return":0.003043225043330988},{"date":"2022-12-28","equity":1027899.5805071339,"cash":4850.7450249998365,"turnover":0.0,"drawdown":0.0,"return":0.0049580124810642},{"date":"2022-12-29","equity":1022526.9861623485,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.005226769663759012,"return":-0.005226769663759012},{"date":"2022-12-30","equity":1026488.2726294947,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.0013730017060060717,"return":0.0038740165499331347},{"date":"2023-01-02","equity":1020049.2807629688,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.007637224387514574,"return":-0.006272835295070056},{"date":"2023-01-03","equity":1019769.3599350879,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.007909547514393211,"return":-0.00027441892579116445},{"date":"2023-01-04","equity":1041765.9421983485,"cash":4850.7450249998365,"turnover":0.0,"drawdown":0.0,"return":0.021570154122556584},{"date":"2023-01-05","equity":1051356.3967748405,"cash":4850.7450249998365,"turnover":0.0,"drawdown":0.0,"return":0.009205959024014776},{"date":"2023-01-06","equity":1049899.070911001,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.0013861387711247009,"return":-0.0013861387711247009},{"date":"2023-01-09","equity":1027947.741583518,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.02226519500250468,"return":-0.020908037673026736},{"date":"2023-01-10","equity":1004483.9991476214,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.044582786361509474,"return":-0.022825812525986477},{"date":"2023-01-11","equity":975318.3201517244,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.07232378749620194,"return":-0.02903548391079025},{"date":"2023-01-12","equity":960319.5535029452,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.08658989810796947,"return":-0.015378329657999124},{"date":"2023-01-13","equity":955793.7971845279,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.09089458140309248,"return":-0.004712760770004931},{"date":"2023-01-16","equity":964761.1265126683,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.08236528595613568,"return":0.009382075249447563},{"date":"2023-01-17","equity":975994.7609668685,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.07168038929439413,"return":0.011643954286183256},{"date":"2023-01-18","equity":988534.5679368699,"cash":4850.7450249998365,"turnover":0.0,"drawdown":-0.05975312370827246,"return":0.012848231846632974},{"date":"2023-01-19","equity":969871.641550001,"cash":4845.278291969691,"turnover":27336.119153929685,"drawdown":-0.07750440809111314,"return":-0.01887938671261602},{"date":"2023-01-20","equity":968174.2595917353,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.07911887675604223,"return":-0.0017501098965559958},{"date":"2023-01-23","equity":970843.8662818206,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.07657967435210522,"return":0.002757361769988531},{"date":"2023-01-24","equity":970114.680449001,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.07727324109603373,"return":-0.0007510845545249945},{"date":"2023-01-25","equity":941100.4356336206,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.1048702052695385,"return":-0.02990805664537688},{"date":"2023-01-26","equity":926877.8861640934,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.11839801516650261,"return":-0.015112679721534183},{"date":"2023-01-27","equity":924280.4329733389,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.12086858860736682,"return":-0.002802368283382095},{"date":"2023-01-30","equity":935226.3058435492,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.11045739702305901,"return":0.011842588547501975},{"date":"2023-01-31","equity":949165.0774072302,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.09719950311910808,"return":0.014904169693033431},{"date":"2023-02-01","equity":963162.1515503019,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.0838861545857188,"return":0.014746722647346777},{"date":"2023-02-02","equity":966261.4736224591,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.08093822743022261,"return":0.003217861153668178},{"date":"2023-02-03","equity":981856.165489982,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.06610530120714408,"return":0.016139204856278955},{"date":"2023-02-06","equity":990926.1553539931,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.0574783599607368,"return":0.009237595263747123},{"date":"2023-02-07","equity":975816.0160356079,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.07185040293754019,"return":-0.015248501855304575},{"date":"2023-02-08","equity":980293.6950707881,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.06759144845843479,"return":0.004588650894839175},{"date":"2023-02-09","equity":990424.780468745,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.05795524380981598,"return":0.010334745034981996},{"date":"2023-02-10","equity":992452.4893541316,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.05602658394565685,"return":0.002047312350592634},{"date":"2023-02-13","equity":1001504.3455028499,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.04741689062331067,"return":0.009120694688981024},{"date":"2023-02-14","equity":1015724.131047095,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.03389170964009125,"return":0.014198426205635162},{"date":"2023-02-15","equity":1044319.6988016559,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.00669297109407474,"return":0.02815288805345406},{"date":"2023-02-16","equity":1049267.9868483744,"cash":4845.278291969691,"turnover":0.0,"drawdown":-0.0019863957958239364,"return":0.004738288526393353},{"date":"2023-02-17","equity":1054848.8398408932,"cash":5270.81481378581,"turnover":22977.449590107735,"drawdown":0.0,"return":0.005318806122429853},{"date":"2023-02-20","equity":1056545.959285016,"cash":5270.81481378581,"turnover":0.0,"drawdown":0.0,"return":0.0016088745420421713},{"date":"2023-02-21","equity":1053040.779822161,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.003317583520197287,"return":-0.003317583520197287},{"date":"2023-02-22","equity":1057591.270178417,"cash":5270.81481378581,"turnover":0.0,"drawdown":0.0,"return":0.004321285978140965},{"date":"2023-02-23","equity":1057401.8090199411,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.00017914402644780836,"return":-0.00017914402644780836},{"date":"2023-02-24","equity":1058738.2942257363,"cash":5270.81481378581,"turnover":0.0,"drawdown":0.0,"return":0.0012639331561516975},{"date":"2023-02-27","equity":1059990.3282989855,"cash":5270.81481378581,"turnover":0.0,"drawdown":0.0,"return":0.0011825718216462722},{"date":"2023-02-28","equity":1079384.035075044,"cash":5270.81481378581,"turnover":0.0,"drawdown":0.0,"return":0.018296116727008815},{"date":"2023-03-01","equity":1067586.4474370617,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.010929926008366508,"return":-0.010929926008366508},{"date":"2023-03-02","equity":1056570.1870992228,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.02113598796579852,"return":-0.010318846182700625},{"date":"2023-03-03","equity":1066494.259550711,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.011941788191667024,"return":0.0093927242815115},{"date":"2023-03-06","equity":1062152.6971284144,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.015964047444366414,"return":-0.004070872752869326},{"date":"2023-03-07","equity":1050325.7154418165,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.02692120569599421,"return":-0.0111349165883331},{"date":"2023-03-08","equity":1049728.34652909,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.027474640704586828,"return":-0.0005687463459610465},{"date":"2023-03-09","equity":1043656.7147236421,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.033099730207625355,"return":-0.005784002904678842},{"date":"2023-03-10","equity":1043748.2638868707,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.03301491409004931,"return":8.771961310372056e-05},{"date":"2023-03-13","equity":1057499.9488283284,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.020274606197222655,"return":0.013175288924790252},{"date":"2023-03-14","equity":1057896.6984968362,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.019907035753696234,"return":0.0003751770096513951},{"date":"2023-03-15","equity":1065164.022029447,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.0131741924871146,"return":0.006869596571136727},{"date":"2023-03-16","equity":1063434.234577109,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.014776761541434147,"return":-0.0016239634615540233},{"date":"2023-03-17","equity":1050874.84850555,"cash":5270.81481378581,"turnover":0.0,"drawdown":-0.02641245899798017,"return":-0.0118102141751657},{"date":"2023-03-20","equity":1058598.4594447662,"cash":5291.557727593989,"turnover":9611.856447556313,"drawdown":-0.019256886293331887,"return":0.007349696255648297},{"date":"2023-03-21","equity":1050007.1741126734,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.027216319685818058,"return":-0.008115716828644315},{"date":"2023-03-22","equity":1064129.2185209459,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.0141328906657745,"return":0.013449474209741963},{"date":"2023-03-23","equity":1055774.9509392912,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.021872737939941267,"return":-0.007850801797611107},{"date":"2023-03-24","equity":1058020.6332190374,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.01979221589517144,"return":0.0021270463726652533},{"date":"2023-03-27","equity":1057138.4015274255,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.020609563255280072,"return":-0.0008338511215303379},{"date":"2023-03-28","equity":1077733.960910518,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.0015287183346299749,"return":0.01948236801665182},{"date":"2023-03-29","equity":1072942.8274962038,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.005967484574100013,"return":-0.004445562251992441},{"date":"2023-03-30","equity":1081272.023720729,"cash":5291.557727593989,"turnover":0.0,"drawdown":0.0,"return":0.0077629450620047},{"date":"2023-03-31","equity":1066033.0173183596,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.014093591684663176,"return":-0.014093591684663176},{"date":"2023-04-03","equity":1071885.6109005788,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.008680898621468924,"return":0.0054900678376188505},{"date":"2023-04-04","equity":1069652.3476109789,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.010746302368728644,"return":-0.0020834903154671736},{"date":"2023-04-05","equity":1080013.8051825734,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.0011636466222679775,"return":0.009686752517990005},{"date":"2023-04-06","equity":1085130.5511877134,"cash":5291.557727593989,"turnover":0.0,"drawdown":0.0,"return":0.0047376672229435535},{"date":"2023-04-07","equity":1103834.5319891067,"cash":5291.557727593989,"turnover":0.0,"drawdown":0.0,"return":0.017236618009622173},{"date":"2023-04-10","equity":1111543.5723026497,"cash":5291.557727593989,"turnover":0.0,"drawdown":0.0,"return":0.006983873116971129},{"date":"2023-04-11","equity":1083609.8312257633,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.025130585766439673,"return":-0.025130585766439673},{"date":"2023-04-12","equity":1102250.013208527,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.00836094897734918,"return":0.017201931401524817},{"date":"2023-04-13","equity":1092154.1563369317,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.01744368502401694,"return":-0.009159316625642178},{"date":"2023-04-14","equity":1088760.9038075926,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.020496424128350732,"return":-0.0031069355087381956},{"date":"2023-04-17","equity":1093755.27843328,"cash":5291.557727593989,"turnover":0.0,"drawdown":-0.01600323578185947,"return":0.0045872097429484615},{"date":"2023-04-18","equity":1104910.3368532518,"cash":5523.414513363849,"turnover":7619.2316439351725,"drawdown":-0.005967589228784487,"return":0.01019886133573733},{"date":"2023-04-19","equity":1123009.861062541,"cash":5523.414513363849,"turnover":0.0,"drawdown":0.0,"return":0.01638098912246222},{"date":"2023-04-20","equity":1138604.7823638828,"cash":5523.414513363849,"turnover":0.0,"drawdown":0.0,"return":0.013886718044120006},{"date":"2023-04-21","equity":1147099.1321171145,"cash":5523.414513363849,"turnover":0.0,"drawdown":0.0,"return":0.007460314487346853},{"date":"2023-04-24","equity":1144910.092450003,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.0019083264957854285,"return":-0.0019083264957854285},{"date":"2023-04-25","equity":1167450.6539569239,"cash":5523.414513363849,"turnover":0.0,"drawdown":0.0,"return":0.019687625828056277},{"date":"2023-04-26","equity":1175081.391500546,"cash":5523.414513363849,"turnover":0.0,"drawdown":0.0,"return":0.0065362398982420356},{"date":"2023-04-27","equity":1170372.0232365632,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.0040076953801208015,"return":-0.0040076953801208015},{"date":"2023-04-28","equity":1170030.7899520146,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.004298086570907134,"return":-0.00029155967314131725},{"date":"2023-05-01","equity":1190008.2946254232,"cash":5523.414513363849,"turnover":0.0,"drawdown":0.0,"return":0.01707434098740923},{"date":"2023-05-02","equity":1197719.284627791,"cash":5523.414513363849,"turnover":0.0,"drawdown":0.0,"return":0.00647977836557434},{"date":"2023-05-03","equity":1179661.2272669305,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.015077036491461637,"return":-0.015077036491461637},{"date":"2023-05-04","equity":1183425.4180053577,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.011934237684813831,"return":0.003190908246724522},{"date":"2023-05-05","equity":1190113.3731340084,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.006350328988938614,"return":0.0056513532892703555},{"date":"2023-05-08","equity":1174512.2425859438,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.019376027705072074,"return":-0.013108944828492342},{"date":"2023-05-09","equity":1169744.0475911286,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.02335708992558816,"return":-0.004059723536228965},{"date":"2023-05-10","equity":1198283.5733963975,"cash":5523.414513363849,"turnover":0.0,"drawdown":0.0,"return":0.024398094492586564},{"date":"2023-05-11","equity":1205186.7459527038,"cash":5523.414513363849,"turnover":0.0,"drawdown":0.0,"return":0.005760883908923153},{"date":"2023-05-12","equity":1201519.703016668,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.0030427176106527787,"return":-0.0030427176106527787},{"date":"2023-05-15","equity":1196811.9316084518,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.006948976473875601,"return":-0.00391818078088646},{"date":"2023-05-16","equity":1190803.1359405555,"cash":5523.414513363849,"turnover":0.0,"drawdown":-0.01193475621969109,"return":-0.00502066825137748},{"date":"2023-05-17","equity":1176480.8467245353,"cash":5881.632480323431,"turnover":5170.87039510097,"drawdown":-0.02381863169717846,"return":-0.012027419800761385},{"date":"2023-05-18","equity":1173055.8465243583,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.02666051509133216,"return":-0.0029112247850976436},{"date":"2023-05-19","equity":1176021.927303405,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.024199418677014917,"return":0.0025285077328882632},{"date":"2023-05-22","equity":1163028.4343817704,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.03498072951143105,"return":-0.011048682528759013},{"date":"2023-05-23","equity":1165007.5960457749,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.03333852620090605,"return":0.0017017311060467666},{"date":"2023-05-24","equity":1156077.9095176444,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.040747906164731895,"return":-0.007664917000060112},{"date":"2023-05-25","equity":1167336.0441536698,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.03140650353660568,"return":0.009738214477883034},{"date":"2023-05-26","equity":1158648.53410225,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.03861493831287144,"return":-0.0074421672276199224},{"date":"2023-05-29","equity":1147988.8085736828,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.047459812822456704,"return":-0.00920013724164126},{"date":"2023-05-30","equity":1153262.1120281355,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.043084305481240315,"return":0.004593514688531197},{"date":"2023-05-31","equity":1178887.9621638176,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.021821335056333435,"return":0.022220317366202558},{"date":"2023-06-01","equity":1196088.7335512824,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.0075490478400750405,"return":0.014590675229131378},{"date":"2023-06-02","equity":1214745.0843836702,"cash":5881.632480323431,"turnover":0.0,"drawdown":0.0,"return":0.015597798314674893},{"date":"2023-06-05","equity":1201229.5235775239,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.011126252725693342,"return":-0.011126252725693342},{"date":"2023-06-06","equity":1202021.8159626615,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.010474023385296682,"return":0.0006595678590866072},{"date":"2023-06-07","equity":1193073.2500420045,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.01784064378631456,"return":-0.007444595265927334},{"date":"2023-06-08","equity":1173203.0204137578,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.03419817417165327,"return":-0.016654660246172792},{"date":"2023-06-09","equity":1168191.9762877184,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.03832335581713564,"return":-0.004271250618049116},{"date":"2023-06-12","equity":1170149.3548701094,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.03671200656571294,"return":0.0016755624264868096},{"date":"2023-06-13","equity":1187321.6596870422,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.022575456405770855,"return":0.014675310246048845},{"date":"2023-06-14","equity":1183693.2998826313,"cash":5881.632480323431,"turnover":0.0,"drawdown":-0.025562387450856705,"return":-0.003055919829987208},{"date":"2023-06-15","equity":1213647.4472155573,"cash":6067.136457129646,"turnover":7375.400228816305,"drawdown":-0.0009035946572031328,"return":0.025305666033503815},{"date":"2023-06-16","equity":1196213.1873843567,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.015255790896010146,"return":-0.014365176535574342},{"date":"2023-06-19","equity":1185497.863016419,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.02407683862502752,"return":-0.008957704597261418},{"date":"2023-06-20","equity":1171133.8970810391,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.03590151371121475,"return":-0.012116399686146861},{"date":"2023-06-21","equity":1180679.635421931,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.02804329023403551,"return":0.00815085137974747},{"date":"2023-06-22","equity":1189529.9963685658,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.0207575139337961,"return":0.007495988480797244},{"date":"2023-06-23","equity":1163178.6520555501,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.04245041448698972,"return":-0.02215273628530756},{"date":"2023-06-26","equity":1136542.0916140184,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.06437811008663596,"return":-0.02289980167230543},{"date":"2023-06-27","equity":1152457.2657934686,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.051276452476286316,"return":0.014003154213891644},{"date":"2023-06-28","equity":1132472.311861265,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.0677284259718971,"return":-0.017341167022313808},{"date":"2023-06-29","equity":1134999.72883468,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.06564781086515026,"return":0.002231769330643729},{"date":"2023-06-30","equity":1137082.028323924,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.06393362447657114,"return":0.0018346255389698474},{"date":"2023-07-03","equity":1126828.764840638,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.07237429537542739,"return":-0.009017171345500397},{"date":"2023-07-04","equity":1125103.5379698635,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.073794533162724,"return":-0.0015310461754306504},{"date":"2023-07-05","equity":1120618.4570763123,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.07748673241605697,"return":-0.003986371691306001},{"date":"2023-07-06","equity":1132652.2934761068,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.06758026186968691,"return":0.010738567015209366},{"date":"2023-07-07","equity":1143709.8210756716,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.05847750628605353,"return":0.009762508462000552},{"date":"2023-07-10","equity":1153360.2945121806,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.050533062994557953,"return":0.00843786881836217},{"date":"2023-07-11","equity":1148980.3960874714,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.0541386741478902,"return":-0.003797511016764954},{"date":"2023-07-12","equity":1131402.685396685,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.0686089617141945,"return":-0.015298529679568351},{"date":"2023-07-13","equity":1123486.675729311,"cash":6067.136457129646,"turnover":0.0,"drawdown":-0.07512556323754238,"return":-0.006996633267313257},{"date":"2023-07-14","equity":1146548.387667462,"cash":5731.861110685779,"turnover":5901.698381200975,"drawdown":-0.05614074721760198,"return":0.02052691183291544},{"date":"2023-07-17","equity":1169054.847043582,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.037613025092643415,"return":0.019629751014614616},{"date":"2023-07-18","equity":1171967.3583193987,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.03521539343044622,"return":0.002491338437355717},{"date":"2023-07-19","equity":1179787.1989881888,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.028777959956280186,"return":0.006672404835578183},{"date":"2023-07-20","equity":1197358.045555626,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.014313323059764405,"return":0.014893233781911208},{"date":"2023-07-21","equity":1213428.3008386386,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.0010839998959121244,"return":0.013421428404529756},{"date":"2023-07-24","equity":1223565.1489759875,"cash":5731.861110685779,"turnover":0.0,"drawdown":0.0,"return":0.00835389130972386},{"date":"2023-07-25","equity":1234279.2485069658,"cash":5731.861110685779,"turnover":0.0,"drawdown":0.0,"return":0.008756460201522653},{"date":"2023-07-26","equity":1223887.7412049319,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.008419089371067279,"return":-0.008419089371067279},{"date":"2023-07-27","equity":1226871.4437864106,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.006001725079244458,"return":0.0024378890980158996},{"date":"2023-07-28","equity":1203124.5293692024,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.025241224119622374,"return":-0.019355666429010432},{"date":"2023-07-31","equity":1213012.1724815234,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.017230360188885907,"return":0.008218303983466235},{"date":"2023-08-01","equity":1201797.811320319,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.026316117058548638,"return":-0.009245052453399905},{"date":"2023-08-02","equity":1209204.7127059475,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.02031512385171308,"return":0.00616318428595819},{"date":"2023-08-03","equity":1208487.1685364763,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.020896470552906554,"return":-0.000593401730849541},{"date":"2023-08-04","equity":1217742.5627976628,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.013397847958074638,"return":0.007658661591248173},{"date":"2023-08-07","equity":1217181.8706972245,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.013852114770966928,"return":-0.00046043565985753876},{"date":"2023-08-08","equity":1187700.787692715,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.037737376586857496,"return":-0.024220770711629314},{"date":"2023-08-09","equity":1197180.0531585838,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.03005737590845725,"return":0.007981189845199799},{"date":"2023-08-10","equity":1176166.2189941579,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.04708256221847995,"return":-0.017552776718075203},{"date":"2023-08-11","equity":1192570.9201589269,"cash":5731.861110685779,"turnover":0.0,"drawdown":-0.03379164674322366,"return":0.01394760442856291},{"date":"2023-08-14","equity":1198503.8136118606,"cash":5989.783713937042,"turnover":18327.326458254727,"drawdown":-0.028984879182227696,"return":0.00497487684182607},{"date":"2023-08-15","equity":1176638.1811393716,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.04670018347737692,"return":-0.018244107548222033},{"date":"2023-08-16","equity":1183340.903398868,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.04126970875489888,"return":0.005696502431194128},{"date":"2023-08-17","equity":1168705.8242907466,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.053126895145923836,"return":-0.012367593367292096},{"date":"2023-08-18","equity":1166570.18226869,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.054857169737058564,"return":-0.0018273563609153554},{"date":"2023-08-21","equity":1159617.294499015,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.06049032591147019,"return":-0.005960110994911116},{"date":"2023-08-22","equity":1156387.2348119814,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.06310728612605754,"return":-0.002785453185595199},{"date":"2023-08-23","equity":1149528.3053394163,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.06866431828135144,"return":-0.005931343122860033},{"date":"2023-08-24","equity":1138656.041875272,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.07747291121305289,"return":-0.009458021532522398},{"date":"2023-08-25","equity":1150247.9353305674,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.06808128166948124,"return":0.01018032929084045},{"date":"2023-08-28","equity":1162972.2075190407,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.05777221084627404,"return":0.011062199546410412},{"date":"2023-08-29","equity":1156555.6926185251,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.0629708033919052,"return":-0.005517341565886458},{"date":"2023-08-30","equity":1157018.9826960147,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.06259545066840289,"return":0.00040057740448329326},{"date":"2023-08-31","equity":1140837.702882389,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.07570535252667288,"return":-0.013985319217426295},{"date":"2023-09-01","equity":1137956.3301534879,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.07803981025363105,"return":-0.0025256640112973905},{"date":"2023-09-04","equity":1135523.283400388,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.08001103901409434,"return":-0.0021380844665380705},{"date":"2023-09-05","equity":1139583.2263356235,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.0767217161642233,"return":0.0035753938246672057},{"date":"2023-09-06","equity":1147648.76731751,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.07018710011875151,"return":0.007077623463993543},{"date":"2023-09-07","equity":1173835.9870242057,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.04897049152845656,"return":0.022818148245743464},{"date":"2023-09-08","equity":1176467.1290236248,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.04683876809342202,"return":0.0022414903176459777},{"date":"2023-09-11","equity":1175428.4779049822,"cash":5989.783713937042,"turnover":0.0,"drawdown":-0.047680272250523514,"return":-0.000882856046734326},{"date":"2023-09-12","equity":1197888.3663469993,"cash":5981.256080007286,"turnover":54845.90772851809,"drawdown":-0.029483508050537455,"return":0.019107830773377632},{"date":"2023-09-13","equity":1189139.7336665844,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.03657155776943022,"return":-0.0073033789509904246},{"date":"2023-09-14","equity":1208618.7867415405,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.020789834874454183,"return":0.016380794050918412},{"date":"2023-09-15","equity":1214075.7836764809,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.016368633641798525,"return":0.0045150687667634415},{"date":"2023-09-18","equity":1202422.4438083926,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.025810046419486143,"return":-0.009598527558798198},{"date":"2023-09-19","equity":1185650.6285884334,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.03939839382162147,"return":-0.013948355094602571},{"date":"2023-09-20","equity":1167470.9755544662,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.054127356538898,"return":-0.015333060680455923},{"date":"2023-09-21","equity":1173716.5674908466,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.04906724397204143,"return":0.005349676409226456},{"date":"2023-09-22","equity":1187800.9497512062,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.03765622634584653,"return":0.011999815501002153},{"date":"2023-09-25","equity":1189489.851381468,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.03628789609780525,"return":0.001421872604677965},{"date":"2023-09-26","equity":1170467.708184829,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.05169943543920541,"return":-0.01599184993007441},{"date":"2023-09-27","equity":1185255.0899410173,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.039718855052655266,"return":0.012633737481848817},{"date":"2023-09-28","equity":1187737.591186245,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.037707558785436524,"return":0.0020944868883467915},{"date":"2023-09-29","equity":1159150.1405641462,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.06086880909137771,"return":-0.024068827015525596},{"date":"2023-10-02","equity":1157492.7103728603,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.06221164151223446,"return":-0.0014298667043074476},{"date":"2023-10-03","equity":1175474.765647571,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.0476427704107697,"return":0.015535350774622314},{"date":"2023-10-04","equity":1178836.4536674733,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.04491916631228987,"return":0.0028598555393490876},{"date":"2023-10-05","equity":1162485.6190701642,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.05816643966399515,"return":-0.0138703164009224},{"date":"2023-10-06","equity":1167677.4634091225,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.053960062261767305,"return":0.00446615790663385},{"date":"2023-10-09","equity":1162712.6756750694,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.057982480802837966,"return":-0.004251848553759041},{"date":"2023-10-10","equity":1147919.916139056,"cash":5981.256080007286,"turnover":0.0,"drawdown":-0.06996741820975572,"return":-0.01272262687548742},{"date":"2023-10-11","equity":1151378.9604208204,"cash":5755.11332215982,"turnover":11936.217772817436,"drawdown":-0.06716493709703453,"return":0.0030133149822844096},{"date":"2023-10-12","equity":1146773.2560561057,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.0708964300880136,"return":-0.00400016373673473},{"date":"2023-10-13","equity":1134274.673955846,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.08102264918744218,"return":-0.010898913132351695},{"date":"2023-10-16","equity":1146255.2722006105,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.07131609513230708,"return":0.010562343072495262},{"date":"2023-10-17","equity":1133183.7406223523,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.08190651184235875,"return":-0.011403682840352869},{"date":"2023-10-18","equity":1122321.911740102,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.09070665078611007,"return":-0.009585231849765896},{"date":"2023-10-19","equity":1123603.6825760184,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.08966817360400825,"return":0.001142070579312593},{"date":"2023-10-20","equity":1133137.5778030134,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.08194391247061594,"return":0.00848510500173627},{"date":"2023-10-23","equity":1148659.6299438556,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.06936810990436659,"return":0.013698294403877487},{"date":"2023-10-24","equity":1157484.3088192693,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.06221844836214396,"return":0.007682588162208681},{"date":"2023-10-25","equity":1144683.552604685,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.07258948573482005,"return":-0.01105911857037789},{"date":"2023-10-26","equity":1190352.8903190603,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.03558867107345487,"return":0.03989691090647396},{"date":"2023-10-27","equity":1186237.9236575542,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.0389225735647134,"return":-0.0034569300372792044},{"date":"2023-10-30","equity":1187834.0707187257,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.03762939208807259,"return":0.0013455538971895997},{"date":"2023-10-31","equity":1205127.7356574927,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.023618247560052597,"return":0.014558990489557999},{"date":"2023-11-01","equity":1196145.5673568093,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.030895505369862297,"return":-0.007453291493438985},{"date":"2023-11-02","equity":1193528.992326341,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.033015426800635184,"return":-0.0021875055192907},{"date":"2023-11-03","equity":1189900.5534894532,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.03595514959130597,"return":-0.003040092750336676},{"date":"2023-11-06","equity":1184038.4453351758,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.04070456765157748,"return":-0.004926553010742185},{"date":"2023-11-07","equity":1203167.7812411226,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.025206181910193193,"return":0.016156009107062053},{"date":"2023-11-08","equity":1199765.4813705864,"cash":5755.11332215982,"turnover":0.0,"drawdown":-0.027962689300762844,"return":-0.002827785055070642},{"date":"2023-11-09","equity":1204729.8174246815,"cash":6023.258434251326,"turnover":2617.435204368321,"drawdown":-0.023940636706019758,"return":0.004137755362342954},{"date":"2023-11-10","equity":1207095.531506884,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.022023960163767176,"return":0.0019636884951179656},{"date":"2023-11-13","equity":1194261.908626291,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.03242162576182128,"return":-0.010631820386719504},{"date":"2023-11-14","equity":1198078.1851770696,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.029329718840923946,"return":0.0031955105686727325},{"date":"2023-11-15","equity":1197772.8481753925,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.02957709965207056,"return":-0.00025485565587857195},{"date":"2023-11-16","equity":1187128.4699553964,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.038201062367859584,"return":-0.008886808743586938},{"date":"2023-11-17","equity":1172767.2305198445,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.04983638675083357,"return":-0.012097460215145461},{"date":"2023-11-20","equity":1175371.0703879248,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.04772678321400825,"return":0.002220252920032584},{"date":"2023-11-21","equity":1181127.852908705,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.04306269886863523,"return":0.004897842618229564},{"date":"2023-11-22","equity":1173234.7720923084,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.049457589511044064,"return":-0.006682664198425781},{"date":"2023-11-23","equity":1164289.7135114204,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.05670478141814961,"return":-0.007624269919085047},{"date":"2023-11-24","equity":1170922.7670421682,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.0513307515632595,"return":0.005697081623046385},{"date":"2023-11-27","equity":1158130.880420221,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.06169460288573836,"return":-0.010924620292643517},{"date":"2023-11-28","equity":1169826.4794811602,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.05221895215671035,"return":0.010098685095673687},{"date":"2023-11-29","equity":1165547.4605158702,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.05568576809035419,"return":-0.0036578236519212437},{"date":"2023-11-30","equity":1160745.161410694,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.059576540061920036,"return":-0.004120208972915429},{"date":"2023-12-01","equity":1146533.6274785558,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.07109057462851354,"return":-0.012243457396683421},{"date":"2023-12-04","equity":1140708.1892616036,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.07581028309318938,"return":-0.005080913526944175},{"date":"2023-12-05","equity":1138177.7229663325,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.0778604401369315,"return":-0.002218329209075942},{"date":"2023-12-06","equity":1124453.1583339626,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.08897993732443721,"return":-0.012058366945190913},{"date":"2023-12-07","equity":1118627.4038255517,"cash":6023.258434251326,"turnover":0.0,"drawdown":-0.09369990204510947,"return":-0.005180966823947086},{"date":"2023-12-08","equity":1088969.086400955,"cash":5442.971341953852,"turnover":12556.726899774923,"drawdown":-0.1177287573146708,"return":-0.026513133258821875},{"date":"2023-12-11","equity":1082430.6094065702,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.12302616225953555,"return":-0.006004281550355484},{"date":"2023-12-12","equity":1083932.3108800338,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.12180949959970389,"return":0.0013873420248959878},{"date":"2023-12-13","equity":1093376.2274688992,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.11415813820779097,"return":0.008712644225171262},{"date":"2023-12-14","equity":1095105.9004622973,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.11275677543231666,"return":0.0015819559177741027},{"date":"2023-12-15","equity":1082572.0639560483,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.12291155727881564,"return":-0.011445319124805953},{"date":"2023-12-18","equity":1082188.805914128,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.12322206889309095,"return":-0.00035402543136009434},{"date":"2023-12-19","equity":1077984.9360211354,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.12662799984273443,"return":-0.0038845993139261514},{"date":"2023-12-20","equity":1087065.9867401177,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.11927062854287085,"return":0.00842409797719501},{"date":"2023-12-21","equity":1098688.690393322,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.10985403690263751,"return":0.01069181061221336},{"date":"2023-12-22","equity":1105115.548237037,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.10464706461375783,"return":0.005849571311609791},{"date":"2023-12-25","equity":1101130.557966828,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.1078756616067229,"return":-0.003605948967568051},{"date":"2023-12-26","equity":1116525.5730476119,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.09540278312366801,"return":0.013981098761993938},{"date":"2023-12-27","equity":1103077.0834336125,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.10629860724958373,"return":-0.012044945443829835},{"date":"2023-12-28","equity":1110551.8997026728,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.10024259012209646,"return":0.006776331755341314},{"date":"2023-12-29","equity":1109940.985728222,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.1007375461664356,"return":-0.0005500994366984813},{"date":"2024-01-01","equity":1118089.4881319967,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.09413571565390644,"return":0.00734138346862534},{"date":"2024-01-02","equity":1114675.6114534028,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.09690160245199009,"return":-0.003053312561141719},{"date":"2024-01-03","equity":1109376.552757062,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.10119484379324306,"return":-0.004753902069707494},{"date":"2024-01-04","equity":1102688.7815990518,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.10661320529134,"return":-0.006028405000438775},{"date":"2024-01-05","equity":1115638.1252170966,"cash":5442.971341953852,"turnover":0.0,"drawdown":-0.09612178397504634,"return":0.01174342555590946},{"date":"2024-01-08","equity":1110000.6086167444,"cash":5545.145375603548,"turnover":32547.184013353573,"drawdown":-0.10068924033240767,"return":-0.005053176718261776},{"date":"2024-01-09","equity":1100608.4956436132,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.10829863098245085,"return":-0.008461358399465602},{"date":"2024-01-10","equity":1094985.5612341329,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.11285427300291107,"return":-0.005108932405789024},{"date":"2024-01-11","equity":1094840.2217223844,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.11297202553899566,"return":-0.00013273189792983864},{"date":"2024-01-12","equity":1082085.183906407,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.12330602234839383,"return":-0.011650136305653258},{"date":"2024-01-15","equity":1091456.2820655124,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.11571365767853414,"return":0.008660222225088443},{"date":"2024-01-16","equity":1094610.732212873,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.11315795551374741,"return":0.0028901296361507622},{"date":"2024-01-17","equity":1087158.915881491,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.11919533833485207,"return":-0.006807731837524811},{"date":"2024-01-18","equity":1094652.2377907047,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.11312432813332929,"return":0.006892572741435732},{"date":"2024-01-19","equity":1079664.926917761,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.12526688897689275,"return":-0.01369139015619425},{"date":"2024-01-22","equity":1089592.5958393938,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.11722359655855097,"return":0.009195138856621377},{"date":"2024-01-23","equity":1050723.3701081323,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.14871503237283634,"return":-0.03567317351428745},{"date":"2024-01-24","equity":1063906.8862520154,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.13803388695146557,"return":0.01254708567348839},{"date":"2024-01-25","equity":1078421.0066609352,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.12627470001992092,"return":0.013642284486052203},{"date":"2024-01-26","equity":1072119.6005824252,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.13138003261473885,"return":-0.005843178164732454},{"date":"2024-01-29","equity":1045423.7406884629,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.1530087361080973,"return":-0.024900076334263388},{"date":"2024-01-30","equity":1064378.5354504867,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.13765176175650518,"return":0.018131207494428203},{"date":"2024-01-31","equity":1050715.498977647,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.1487214094795526,"return":-0.012836632849850815},{"date":"2024-02-01","equity":1036002.5409494139,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.16064169254842087,"return":-0.014002799085526818},{"date":"2024-02-02","equity":1049493.1447385608,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.14971174796297504,"return":0.013021786391357537},{"date":"2024-02-05","equity":1034818.0790414265,"cash":5545.145375603548,"turnover":0.0,"drawdown":-0.16160133106573382,"return":-0.013983002910219033},{"date":"2024-02-06","equity":1040045.2939460151,"cash":5199.033962691688,"turnover":7990.002655059482,"drawdown":-0.15736629680512249,"return":0.005051337051852345},{"date":"2024-02-07","equity":1044421.0015254719,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.15382114477834263,"return":0.004207227901445565},{"date":"2024-02-08","equity":1052272.9837257622,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.14745955180026382,"return":0.007518024042815874},{"date":"2024-02-09","equity":1060671.0476138636,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.14065552921116165,"return":0.007980879503687754},{"date":"2024-02-12","equity":1077608.8727316435,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.1269326823446454,"return":0.015968970922590975},{"date":"2024-02-13","equity":1070415.1175682473,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.13276098673532366,"return":-0.00667566437640843},{"date":"2024-02-14","equity":1077431.9912308266,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.12707598986685387,"return":0.006555282663159856},{"date":"2024-02-15","equity":1088197.6119834885,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.11835379773271204,"return":0.009991926024364384},{"date":"2024-02-16","equity":1094642.1863788737,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.11313247168094487,"return":0.005922246404895581},{"date":"2024-02-19","equity":1075281.9603363224,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.12881792217034593,"return":-0.017686351104917453},{"date":"2024-02-20","equity":1075860.7881043912,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.12834896203124535,"return":0.0005383032445627212},{"date":"2024-02-21","equity":1079012.5589111596,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.12579543063988397,"return":0.0029295340453123764},{"date":"2024-02-22","equity":1078098.4873333306,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.12653600176990565,"return":-0.0008471371072376055},{"date":"2024-02-23","equity":1055890.165522622,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.1445289493444296,"return":-0.020599529701261998},{"date":"2024-02-26","equity":1064980.96573103,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.13716367911129168,"return":0.008609607803202302},{"date":"2024-02-27","equity":1056613.05059667,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.1439432754988047,"return":-0.007857337739943682},{"date":"2024-02-28","equity":1065689.4307312379,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.13658968825706264,"return":0.008590070063437594},{"date":"2024-02-29","equity":1096146.9731734912,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.11191330932652799,"return":0.028580129974034252},{"date":"2024-03-01","equity":1094153.6549071088,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.11352827471527105,"return":-0.0018184771888860585},{"date":"2024-03-04","equity":1102832.3355522486,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.10649689939591922,"return":0.007931866430475498},{"date":"2024-03-05","equity":1105106.1957423259,"cash":5199.033962691688,"turnover":0.0,"drawdown":-0.10465464190611073,"return":0.00206183670606519},{"date":"2024-03-06","equity":1110106.9170928788,"cash":5549.838481703888,"turnover":4664.005938058798,"drawdown":-0.10060311032879377,"return":0.004525104799719237},{"date":"2024-03-07","equity":1119214.2529855547,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.0932244430590552,"return":0.008204016885622112},{"date":"2024-03-08","equity":1120730.4279590102,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.09199605412252443,"return":0.0013546780425741645},{"date":"2024-03-11","equity":1120514.7131691785,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.09217082396499943,"return":-0.00019247696363933198},{"date":"2024-03-12","equity":1108923.8269192202,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.10156163748145375,"return":-0.010344251720868058},{"date":"2024-03-13","equity":1099608.1663252143,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.10910908722208135,"return":-0.008400631646527379},{"date":"2024-03-14","equity":1086430.5444738548,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.11978545714995592,"return":-0.011983925051591626},{"date":"2024-03-15","equity":1081798.9448037753,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.12353793024361126,"return":-0.004263134623412657},{"date":"2024-03-18","equity":1091010.3700758633,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.11607493085896592,"return":0.008514914269729612},{"date":"2024-03-19","equity":1066544.1799520985,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.1358971794735806,"return":-0.02242525900286685},{"date":"2024-03-20","equity":1064246.7132657552,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.13775856269712772,"return":-0.002154122379109058},{"date":"2024-03-21","equity":1064217.36571129,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.13778233977553267,"return":-2.757589391588766e-05},{"date":"2024-03-22","equity":1079506.4711214732,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.12539526818806357,"return":0.014366525019035459},{"date":"2024-03-25","equity":1113601.482547098,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.0977718503376318,"return":0.03158388795039313},{"date":"2024-03-26","equity":1098552.2807538223,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.10996455455062082,"return":-0.013513992239714279},{"date":"2024-03-27","equity":1106292.6175500327,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.10369341549876254,"return":0.007045943039596603},{"date":"2024-03-28","equity":1100992.9454827588,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.1079871537866618,"return":-0.004790479465559883},{"date":"2024-03-29","equity":1103169.0969326112,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.10622405888533792,"return":0.0019765353254812545},{"date":"2024-04-01","equity":1087200.543941251,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.11916161172087048,"return":-0.014475163450246353},{"date":"2024-04-02","equity":1097102.4367483528,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.11113920283805112,"return":0.00910769670074485},{"date":"2024-04-03","equity":1072960.1817390881,"cash":5549.838481703888,"turnover":0.0,"drawdown":-0.1306990026471042,"return":-0.022005470228303126},{"date":"2024-04-04","equity":1071640.3969884766,"cash":5355.522356227591,"turnover":17953.9644320941,"drawdown":-0.13176827830106008,"return":-0.001230040753676831},{"date":"2024-04-05","equity":1060408.4440324204,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.14086828785695504,"return":-0.010481083941609737},{"date":"2024-04-08","equity":1071732.9076210689,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.13169332716443183,"return":0.010679341203267745},{"date":"2024-04-09","equity":1075203.2258790156,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.12888171199538112,"return":0.0032380439503811864},{"date":"2024-04-10","equity":1099839.4159094128,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.1089217312534233,"return":0.022913054423042922},{"date":"2024-04-11","equity":1103539.7699108229,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.10592374355664713,"return":0.003364449344043896},{"date":"2024-04-12","equity":1100322.207746302,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.10853057841060165,"return":-0.0029156739541710275},{"date":"2024-04-15","equity":1092484.4717885046,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.11488062923360487,"return":-0.007123128027971659},{"date":"2024-04-16","equity":1076804.5498989453,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.12758433620147813,"return":-0.01435253524829494},{"date":"2024-04-17","equity":1100442.6078803993,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.10843303149466432,"return":0.021952041327901517},{"date":"2024-04-18","equity":1097310.2062215859,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.11097087020709717,"return":-0.0028464925261726393},{"date":"2024-04-19","equity":1106949.6321473457,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.1031611092170942,"return":0.008784595159240904},{"date":"2024-04-22","equity":1116932.9817321307,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.09507270491404751,"return":0.009018792991889457},{"date":"2024-04-23","equity":1109704.8135070587,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.10092889040352693,"return":-0.006471443088611029},{"date":"2024-04-24","equity":1118455.745788224,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.09383897757241444,"return":0.00788581988169379},{"date":"2024-04-25","equity":1107835.507281666,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.10244338254754859,"return":-0.009495448118131522},{"date":"2024-04-26","equity":1116893.038766373,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.09510506628268112,"return":0.008175881189195433},{"date":"2024-04-29","equity":1124761.247198564,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.08873032698303829,"return":0.007044728688506918},{"date":"2024-04-30","equity":1117266.4175831291,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.094802558712204,"return":-0.006663484925447216},{"date":"2024-05-01","equity":1092343.4093831442,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.11499491650330584,"return":-0.022307130875640513},{"date":"2024-05-02","equity":1093683.6543190992,"cash":5355.522356227591,"turnover":0.0,"drawdown":-0.11390906422346225,"return":0.0012269446809880513},{"date":"2024-05-03","equity":1097686.4171134525,"cash":5487.013217102696,"turnover":9506.65416366748,"drawdown":-0.11066606811930246,"return":0.0036598908455345303},{"date":"2024-05-06","equity":1091814.9279437424,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.11542308657911415,"return":-0.005348967681635508},{"date":"2024-05-07","equity":1090698.0193023682,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.11632799415389938,"return":-0.0010229834862925946},{"date":"2024-05-08","equity":1065257.582176951,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.1369395673908237,"return":-0.02332491365638434},{"date":"2024-05-09","equity":1090847.1970732338,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.11620713190085086,"return":0.02402199742525002},{"date":"2024-05-10","equity":1091785.196819478,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.1154471744217157,"return":0.000859881886996483},{"date":"2024-05-13","equity":1089630.846271989,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.11719260646239449,"return":-0.0019732366346099095},{"date":"2024-05-14","equity":1099614.6113478153,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.10910386553289808,"return":0.00916252060042555},{"date":"2024-05-15","equity":1099126.1520752707,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.10949961007217923,"return":-0.00044420951440971024},{"date":"2024-05-16","equity":1104338.9040789353,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.1052762935010142,"return":0.004742633039731103},{"date":"2024-05-17","equity":1144545.3513416846,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.07270145493722513,"return":0.036407707012987345},{"date":"2024-05-20","equity":1112085.1522445604,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.0990003651201431,"return":-0.028360780163995236},{"date":"2024-05-21","equity":1113617.3977194582,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.09775895603321949,"return":0.0013778130854504855},{"date":"2024-05-22","equity":1106394.9530566805,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.10361050435302976,"return":-0.006485570966804466},{"date":"2024-05-23","equity":1118596.0611560536,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.09372529554462439,"return":0.011027805274838487},{"date":"2024-05-24","equity":1123858.7555764276,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.08946151615536546,"return":0.004704731764328729},{"date":"2024-05-27","equity":1097369.2105416541,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.1109230655306922,"return":-0.023570172767116926},{"date":"2024-05-28","equity":1091300.4495771453,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.11583991151335771,"return":-0.005530281792317959},{"date":"2024-05-29","equity":1112881.2881422488,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.09835534423151404,"return":0.01977534103781009},{"date":"2024-05-30","equity":1114241.0364433383,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.09725369053140176,"return":0.0012218269060479958},{"date":"2024-05-31","equity":1115824.5197340283,"cash":5487.013217102696,"turnover":0.0,"drawdown":-0.0959707691077406,"return":0.0014211317290417913},{"date":"2024-06-03","equity":1113563.3969335076,"cash":5566.616483673824,"turnover":8043.556399710719,"drawdown":-0.09780270689917292,"return":-0.0020264143335545493},{"date":"2024-06-04","equity":1111970.4817128086,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.09909326997282575,"return":-0.0014304665770135117},{"date":"2024-06-05","equity":1098586.8389708307,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.10993655584850359,"return":-0.012035969445306383},{"date":"2024-06-06","equity":1085914.9070321138,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.120203221154629,"return":-0.011534756734013052},{"date":"2024-06-07","equity":1092929.929954773,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.11451972373607888,"return":0.006460011624512818},{"date":"2024-06-10","equity":1094869.8852681427,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.11294799244778553,"return":0.0017750042891129247},{"date":"2024-06-11","equity":1097400.0537166838,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.1108980767163158,"return":0.002310930716595161},{"date":"2024-06-12","equity":1119471.902706308,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.09301569797882725,"return":0.020112855758363857},{"date":"2024-06-13","equity":1098874.8092479715,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.10970324537399867,"return":-0.018398937399449977},{"date":"2024-06-14","equity":1094236.269796261,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.1134613410053733,"return":-0.004221171886618191},{"date":"2024-06-17","equity":1092629.7490850284,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.11476292710363745,"return":-0.0014681662046641675},{"date":"2024-06-18","equity":1094312.5642017224,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.11339952808455045,"return":0.0015401512892205815},{"date":"2024-06-19","equity":1083202.5837110698,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.12240071683830422,"return":-0.010152474580018334},{"date":"2024-06-20","equity":1067401.6960360901,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.13520242900683743,"return":-0.0145871953340857},{"date":"2024-06-21","equity":1059236.3238222566,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.14181792726115117,"return":-0.007649765073595494},{"date":"2024-06-24","equity":1071840.808971221,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.13160590663112648,"return":0.011899596780708066},{"date":"2024-06-25","equity":1095419.3056594771,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.11250285785445979,"return":0.021998133016494448},{"date":"2024-06-26","equity":1080316.6112743411,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.12473890119992226,"return":-0.013787135489677804},{"date":"2024-06-27","equity":1067850.9152225081,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.1348384763705427,"return":-0.01153892842314852},{"date":"2024-06-28","equity":1083111.3688492673,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.12247461815513572,"return":0.01429080914687364},{"date":"2024-07-01","equity":1085308.2990212138,"cash":5566.616483673824,"turnover":0.0,"drawdown":-0.12069468855281595,"return":0.0020283511327932047},{"date":"2024-07-02","equity":1078168.28720184,"cash":5386.764227360705,"turnover":27317.983822519876,"drawdown":-0.1264794506542697,"return":-0.006578786715086382},{"date":"2024-07-03","equity":1065416.7995895403,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.13681057112617612,"return":-0.011826991911803919},{"date":"2024-07-04","equity":1073427.882800804,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.13032007619080865,"return":0.007519201137385911},{"date":"2024-07-05","equity":1079169.4216145056,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.1256683421357747,"return":0.005348788591852838},{"date":"2024-07-08","equity":1066303.547075024,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.13609213768693906,"return":-0.011922015470224645},{"date":"2024-07-09","equity":1074825.732177763,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.12918755340178023,"return":0.007992269299034183},{"date":"2024-07-10","equity":1056248.905654881,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.14423830188139164,"return":-0.017283570691262296},{"date":"2024-07-11","equity":1073148.89096367,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.13054611242812797,"return":0.01600000266822632},{"date":"2024-07-12","equity":1066091.731640429,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.13626374831302013,"return":-0.006576123204026119},{"date":"2024-07-15","equity":1060199.4115312009,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.14103764377983263,"return":-0.005527029179901333},{"date":"2024-07-16","equity":1072014.9223185142,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.13146484183764173,"return":0.011144611720024233},{"date":"2024-07-17","equity":1055150.5224243747,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.14512820036411733,"return":-0.015731497335564892},{"date":"2024-07-18","equity":1052032.080793882,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.1476547288091713,"return":-0.0029554471748045597},{"date":"2024-07-19","equity":1050594.9085640153,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.14881911055795727,"return":-0.0013660916393178901},{"date":"2024-07-22","equity":1056348.107443208,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.14415792964111684,"return":0.005476134361869667},{"date":"2024-07-23","equity":1045316.3606964232,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.15309573424257095,"return":-0.010443287273440793},{"date":"2024-07-24","equity":1051930.2826704166,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.1477372045727301,"return":0.006327196457144302},{"date":"2024-07-25","equity":1059230.7030345076,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.14182248116397,"return":0.006940023007568685},{"date":"2024-07-26","equity":1059013.3473288282,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.14199858045911928,"return":-0.0002052014778808342},{"date":"2024-07-29","equity":1066593.3396263344,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.1358573508251647,"return":0.0071575984539056225},{"date":"2024-07-30","equity":1068078.5183799288,"cash":5386.764227360705,"turnover":0.0,"drawdown":-0.13465407469831492,"return":0.001392450804272416},{"date":"2024-07-31","equity":1064254.404268067,"cash":5319.148660450363,"turnover":14226.874725851463,"drawdown":-0.13775233152835364,"return":-0.0035803679655145304},{"date":"2024-08-01","equity":1053574.583891253,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.1464050091049497,"return":-0.010035025773897588},{"date":"2024-08-02","equity":1057713.5836582785,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.14305163524564501,"return":0.0039285303862766074},{"date":"2024-08-05","equity":1046009.4831600569,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.15253417374929346,"return":-0.011065472429446332},{"date":"2024-08-06","equity":1031802.3643195676,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.16404463125530344,"return":-0.013582208449553157},{"date":"2024-08-07","equity":1047522.7506654357,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.1513081404126646,"return":0.015235850284404995},{"date":"2024-08-08","equity":1029893.1659643495,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.16559144358122357,"return":-0.016829786932920587},{"date":"2024-08-09","equity":1036583.9760876521,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.16017061994557058,"return":0.006496606001883398},{"date":"2024-08-12","equity":1023767.5174964034,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.17055437921783578,"return":-0.012364129570689997},{"date":"2024-08-13","equity":1049620.2339947321,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.14960878159104163,"return":0.025252526629826022},{"date":"2024-08-14","equity":1066976.2497939228,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.1355471210549959,"return":0.0165355194546275},{"date":"2024-08-15","equity":1071773.5672560805,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.13166038515794443,"return":0.004496180175598274},{"date":"2024-08-16","equity":1066789.5575281277,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.13569837715528354,"return":-0.004650245051958768},{"date":"2024-08-19","equity":1076219.3071974416,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.12805849365183763,"return":0.0088393719293276},{"date":"2024-08-20","equity":1100700.4183469196,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.10822415617991521,"return":0.022747325740911206},{"date":"2024-08-21","equity":1096325.5733301442,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.11176860936752842,"return":-0.00397460103026559},{"date":"2024-08-22","equity":1088099.8686602507,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.11843298833998839,"return":-0.007502976186998467},{"date":"2024-08-23","equity":1073915.7157184575,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.1299248391176393,"return":-0.013035708716018668},{"date":"2024-08-26","equity":1061378.4998420593,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.14008235889411103,"return":-0.011674301523756592},{"date":"2024-08-27","equity":1077848.374698462,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.1267386403828218,"return":0.015517437802681666},{"date":"2024-08-28","equity":1078231.7090171524,"cash":5319.148660450363,"turnover":0.0,"drawdown":-0.1264280669699137,"return":0.0003556477215986842},{"date":"2024-08-29","equity":1080548.032201231,"cash":5400.468220852272,"turnover":15222.378196619095,"drawdown":-0.12455140641122686,"return":0.0021482610506697863},{"date":"2024-08-30","equity":1079777.8560971925,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.12517539494945285,"return":-0.0007127643391007243},{"date":"2024-09-02","equity":1078706.1422930749,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.12604368614483186,"return":-0.0009925317490685481},{"date":"2024-09-03","equity":1093733.1327617676,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.11386897731223178,"return":0.01393056911379853},{"date":"2024-09-04","equity":1113345.0067442222,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.09797964432200457,"return":0.017931132737044386},{"date":"2024-09-05","equity":1127550.7925283494,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.08647026684416792,"return":0.01275955404485929},{"date":"2024-09-06","equity":1121334.6744809714,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.0915064999777131,"return":-0.005512938386961208},{"date":"2024-09-09","equity":1116601.0909275413,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.0953415993356227,"return":-0.0042213833756823416},{"date":"2024-09-10","equity":1118691.1418421129,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.09364826217784428,"return":0.0018717973066240123},{"date":"2024-09-11","equity":1129491.054087744,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.0848982874385823,"return":0.009654060751609572},{"date":"2024-09-12","equity":1153692.3625497352,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.0652906431463639,"return":0.021426737621696113},{"date":"2024-09-13","equity":1169581.381332932,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.052417528085556775,"return":0.0137723185998051},{"date":"2024-09-16","equity":1167305.8701554083,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.05426112318794252,"return":-0.0019455774637335832},{"date":"2024-09-17","equity":1162068.7161714083,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.05850420998563033,"return":-0.004486531009479711},{"date":"2024-09-18","equity":1188218.9788504355,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.037317543588492375,"return":0.02250319823184177},{"date":"2024-09-19","equity":1181624.2234302876,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.042660544719010596,"return":-0.005550117897063167},{"date":"2024-09-20","equity":1192662.0749710728,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.03371779407798903,"return":0.009341253608310618},{"date":"2024-09-23","equity":1219303.02160565,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.012133580726915505,"return":0.02233738054865486},{"date":"2024-09-24","equity":1231506.7762059497,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.0022462277514345708,"return":0.01000879550370426},{"date":"2024-09-25","equity":1240381.2351467866,"cash":5400.468220852272,"turnover":0.0,"drawdown":0.0,"return":0.007206179545497404},{"date":"2024-09-26","equity":1220149.0029894281,"cash":5400.468220852272,"turnover":0.0,"drawdown":-0.016311301383855725,"return":-0.016311301383855725},{"date":"2024-09-27","equity":1233606.775605304,"cash":6167.71027214801,"turnover":2168.200797803358,"drawdown":-0.005461594669062264,"return":0.011029614074103744},{"date":"2024-09-30","equity":1224835.989198637,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.012532635537903736,"return":-0.007109872108446713},{"date":"2024-10-01","equity":1217496.3901791102,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.018449847771978,"return":-0.005992311692546437},{"date":"2024-10-02","equity":1236231.4035695642,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.003345609768702462,"return":0.015388146972409311},{"date":"2024-10-03","equity":1242900.2136708524,"cash":6167.71027214801,"turnover":0.0,"drawdown":0.0,"return":0.0053944674775550094},{"date":"2024-10-04","equity":1245311.2250955955,"cash":6167.71027214801,"turnover":0.0,"drawdown":0.0,"return":0.0019398270257129369},{"date":"2024-10-07","equity":1251239.7542926741,"cash":6167.71027214801,"turnover":0.0,"drawdown":0.0,"return":0.004760680766066061},{"date":"2024-10-08","equity":1244540.6935718972,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.005353938522009272,"return":-0.005353938522009272},{"date":"2024-10-09","equity":1267554.2637864475,"cash":6167.71027214801,"turnover":0.0,"drawdown":0.0,"return":0.018491617295775198},{"date":"2024-10-10","equity":1270049.014427547,"cash":6167.71027214801,"turnover":0.0,"drawdown":0.0,"return":0.001968160821492093},{"date":"2024-10-11","equity":1249821.4633027434,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.015926590938634688,"return":-0.015926590938634688},{"date":"2024-10-14","equity":1232899.238699916,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.029250663010337186,"return":-0.01353971355085326},{"date":"2024-10-15","equity":1223304.5145172726,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.0368052723786757,"return":-0.007782245200152027},{"date":"2024-10-16","equity":1220437.0010741735,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.03906306984202135,"return":-0.002344071659239},{"date":"2024-10-17","equity":1225532.0315685025,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.03505138963405274,"return":0.00417475911484555},{"date":"2024-10-18","equity":1213268.077097499,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.04470767402283371,"return":-0.010007045230231548},{"date":"2024-10-21","equity":1252711.801709588,"cash":6167.71027214801,"turnover":0.0,"drawdown":-0.013650821756492348,"return":0.03251031273026661},{"date":"2024-10-22","equity":1273564.1953014305,"cash":6167.71027214801,"turnover":0.0,"drawdown":0.0,"return":0.01664580278032446},{"date":"2024-10-23","equity":1298396.0053254906,"cash":6167.71027214801,"turnover":0.0,"drawdown":0.0,"return":0.019497886416461885},{"date":"2024-10-24","equity":1301628.8268446538,"cash":6167.71027214801,"turnover":0.0,"drawdown":0.0,"return":0.0024898578753349554},{"date":"2024-10-25","equity":1304933.665058606,"cash":6167.71027214801,"turnover":0.0,"drawdown":0.0,"return":0.0025390020148552406},{"date":"2024-10-28","equity":1292662.8314778463,"cash":6459.058534880307,"turnover":28513.37871686407,"drawdown":-0.009403415598300713,"return":-0.009403415598300713},{"date":"2024-10-29","equity":1304261.2876656747,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.0005152579099881871,"return":0.00897253011798016},{"date":"2024-10-30","equity":1296045.6191250447,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.006811109385519765,"return":-0.006299097135156195},{"date":"2024-10-31","equity":1281059.6794454374,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.018295171817868994,"return":-0.01156281805089876},{"date":"2024-11-01","equity":1273392.505722799,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.02417069938523686,"return":-0.005985024621145918},{"date":"2024-11-04","equity":1268281.406034386,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.028087449964419475,"return":-0.004013766113310058},{"date":"2024-11-05","equity":1270333.5855922892,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.026514818640044013,"return":0.0016180790384050514},{"date":"2024-11-06","equity":1264461.971894033,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.031014368199900333,"return":-0.00462210380395367},{"date":"2024-11-07","equity":1277212.8555263283,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.02124307945648163,"return":0.010084038836846831},{"date":"2024-11-08","equity":1248557.4901974637,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.043202330026952396,"return":-0.02243585726911279},{"date":"2024-11-11","equity":1240965.509801944,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.049020235257544065,"return":-0.0060806013780903},{"date":"2024-11-12","equity":1269914.7086892272,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.026835813426428934,"return":0.02332796412037541},{"date":"2024-11-13","equity":1281882.5665660694,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.017664574920366882,"return":0.00942414305067385},{"date":"2024-11-14","equity":1309976.08939313,"cash":6459.058534880307,"turnover":0.0,"drawdown":0.0,"return":0.021915831886471615},{"date":"2024-11-15","equity":1315432.2544628528,"cash":6459.058534880307,"turnover":0.0,"drawdown":0.0,"return":0.004165087526330602},{"date":"2024-11-18","equity":1331684.5338578543,"cash":6459.058534880307,"turnover":0.0,"drawdown":0.0,"return":0.012355086580751351},{"date":"2024-11-19","equity":1325438.5561655846,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.004690283271650886,"return":-0.004690283271650886},{"date":"2024-11-20","equity":1331811.9890600618,"cash":6459.058534880307,"turnover":0.0,"drawdown":0.0,"return":0.004808546473036968},{"date":"2024-11-21","equity":1322546.5441993389,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.006957021664343199,"return":-0.006957021664343199},{"date":"2024-11-22","equity":1340913.48922099,"cash":6459.058534880307,"turnover":0.0,"drawdown":0.0,"return":0.013887560405498212},{"date":"2024-11-25","equity":1331252.3302092978,"cash":6459.058534880307,"turnover":0.0,"drawdown":-0.007204908511514008,"return":-0.007204908511514008},{"date":"2024-11-26","equity":1324533.964366359,"cash":6620.971021861307,"turnover":11382.24163049842,"drawdown":-0.012215198807603134,"return":-0.005046650954505849},{"date":"2024-11-27","equity":1333482.172581604,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.005541980671477487,"return":0.006755740853746861},{"date":"2024-11-28","equity":1339203.3474725503,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.0012753557646983937,"return":0.004290402233027457},{"date":"2024-11-29","equity":1327748.4334147233,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.009817975516015709,"return":-0.00855352854325353},{"date":"2024-12-02","equity":1306938.0351972298,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.02533754361998286,"return":-0.015673449648871296},{"date":"2024-12-03","equity":1297184.021742224,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.032611699285813645,"return":-0.007463256246524219},{"date":"2024-12-04","equity":1297693.4192378614,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.03223181087412108,"return":0.00039269485832327256},{"date":"2024-12-05","equity":1321622.534697411,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.014386427371079757,"return":0.018439729372753844},{"date":"2024-12-06","equity":1314531.7566157635,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.019674447917257587,"return":-0.005365206702737546},{"date":"2024-12-09","equity":1312246.4422486308,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.021378744566894925,"return":-0.0017385006909351741},{"date":"2024-12-10","equity":1305693.2648754227,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.026265843865907246,"return":-0.004993861794724164},{"date":"2024-12-11","equity":1305553.0516540213,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.026370409315153998,"return":-0.00010738603405047176},{"date":"2024-12-12","equity":1317009.4408332265,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.017826689476925672,"return":0.008775123435000198},{"date":"2024-12-13","equity":1288276.2868777115,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.039254734005143344,"return":-0.021816968857365615},{"date":"2024-12-16","equity":1298249.0743196113,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.03181742539271859,"return":0.007741186842823877},{"date":"2024-12-17","equity":1322521.7054338618,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.013715861563756149,"return":0.01869643629591744},{"date":"2024-12-18","equity":1326363.1288032774,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.010851080651120726,"return":0.0029046202823230782},{"date":"2024-12-19","equity":1310918.804217497,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.022368844257744547,"return":-0.011644114835818176},{"date":"2024-12-20","equity":1319090.0347933304,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.01627506517242827,"return":0.0062332087613243825},{"date":"2024-12-23","equity":1309899.2058156836,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.023129220232786518,"return":-0.006967552430253043},{"date":"2024-12-24","equity":1313337.4520430136,"cash":6620.971021861307,"turnover":0.0,"drawdown":-0.020565112812756414,"return":0.002624817399739632},{"date":"2024-12-25","equity":1318426.3668217899,"cash":6585.897899308657,"turnover":41768.40785198545,"drawdown":-0.01677000237521975,"return":0.0038747960555454153},{"date":"2024-12-26","equity":1300067.4641855443,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.030461342483157128,"return":-0.013924860043948994},{"date":"2024-12-27","equity":1264287.2396898593,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.05714481220980716,"return":-0.027521821352632814},{"date":"2024-12-30","equity":1248280.1319461083,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.06908227713384973,"return":-0.012660973899948358},{"date":"2024-12-31","equity":1269715.3843296536,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.05309671762098489,"return":0.01717182853028909},{"date":"2025-01-01","equity":1269602.6037770621,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.053180824875851074,"return":-8.882349066829942e-05},{"date":"2025-01-02","equity":1273020.2720357962,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.050632063687148676,"return":0.0026919196987833516},{"date":"2025-01-03","equity":1270494.1903114999,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.05251591506503572,"return":-0.0019843216795414342},{"date":"2025-01-06","equity":1256866.1324143559,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.06267917914336285,"return":-0.010726580255988938},{"date":"2025-01-07","equity":1262713.9295141618,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.05831812442446138,"return":0.004652680941106047},{"date":"2025-01-08","equity":1243483.6673801895,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.07265928982294223,"return":-0.015229310205971403},{"date":"2025-01-09","equity":1250837.8557101344,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.06717482838000655,"return":0.005914181683977393},{"date":"2025-01-10","equity":1255470.8195446972,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.06371974803977187,"return":0.0037038884084081847},{"date":"2025-01-13","equity":1263956.2179672252,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.057391675057630764,"return":0.006758738068962211},{"date":"2025-01-14","equity":1273014.662952,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.05063624671897082,"return":0.007166739524683274},{"date":"2025-01-15","equity":1272847.6672174651,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.0507607855023281,"return":-0.00013118131267053634},{"date":"2025-01-16","equity":1293104.7973210923,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.03565382277396023,"return":0.01591481103776604},{"date":"2025-01-17","equity":1293001.613373728,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.03573077326196239,"return":-7.979550271419722e-05},{"date":"2025-01-20","equity":1269591.728427222,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.05318893527963753,"return":-0.018105070174989524},{"date":"2025-01-21","equity":1258357.9703456499,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.06156662569134208,"return":-0.008848323307437234},{"date":"2025-01-22","equity":1250072.1290836907,"cash":6585.897899308657,"turnover":0.0,"drawdown":-0.06774587687239553,"return":-0.006584645591495075},{"date":"2025-01-23","equity":1262859.9290841266,"cash":6310.6553818864595,"turnover":24417.180634102493,"drawdown":-0.058209243746372485,"return":0.010229649716140266},{"date":"2025-01-24","equity":1283167.6082304216,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.04306458355051401,"return":0.01608070592676336},{"date":"2025-01-27","equity":1264293.3168797616,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.05714028008305094,"return":-0.01470913949946795},{"date":"2025-01-28","equity":1263712.6949801676,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.05757328482516255,"return":-0.0004592461985222229},{"date":"2025-01-29","equity":1282485.3673679938,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.04357337167734843,"return":0.014855174330681953},{"date":"2025-01-30","equity":1289073.581422974,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.03866014341322854,"return":0.005137067620896829},{"date":"2025-01-31","equity":1288177.7748273558,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.03932820037799112,"return":-0.0006949227790622459},{"date":"2025-02-03","equity":1310815.0872325448,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.02244619226399991,"return":0.017573127597410254},{"date":"2025-02-04","equity":1300246.8718249092,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.030327547394356058,"return":-0.00806232359588388},{"date":"2025-02-05","equity":1312835.2165742838,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.020939660069359545,"return":0.00968150358378228},{"date":"2025-02-06","equity":1316430.8594428422,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.018258172488346935,"return":0.002738837915957859},{"date":"2025-02-07","equity":1322353.7726124364,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.01384109918928178,"return":0.004499220849396579},{"date":"2025-02-10","equity":1334869.673971556,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.004507237266250019,"return":0.009464866073163769},{"date":"2025-02-11","equity":1348206.46525244,"cash":6310.6553818864595,"turnover":0.0,"drawdown":0.0,"return":0.009991081182632477},{"date":"2025-02-12","equity":1336673.7466770294,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.008554119026013662,"return":-0.008554119026013662},{"date":"2025-02-13","equity":1340386.340775406,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.005800390873789252,"return":0.002777487107535448},{"date":"2025-02-14","equity":1323326.4901352888,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.018454128324100982,"return":-0.012727562286443561},{"date":"2025-02-17","equity":1312579.7468977475,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.02642526888344332,"return":-0.00812100665833615},{"date":"2025-02-18","equity":1288060.4275884873,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.04461188936124172,"return":-0.018680251136901305},{"date":"2025-02-19","equity":1287464.6056983424,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.04505382604193653,"return":-0.00046257293321272375},{"date":"2025-02-20","equity":1260273.004206093,"cash":6310.6553818864595,"turnover":0.0,"drawdown":-0.06522254811312012,"return":-0.021120271090870335},{"date":"2025-02-21","equity":1258285.403412326,"cash":6288.164436436104,"turnover":21859.837007069174,"drawdown":-0.06669680361106789,"return":-0.0015771192330022998},{"date":"2025-02-24","equity":1257129.6590321308,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.06755404944839494,"return":-0.0009185073410697964},{"date":"2025-02-25","equity":1272480.324828461,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.05616805910346967,"return":0.012210885079386946},{"date":"2025-02-26","equity":1262741.2854301718,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.06339175936696428,"return":-0.007653587413701035},{"date":"2025-02-27","equity":1262345.7024323863,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.06368517362359405,"return":-0.0003132731956654311},{"date":"2025-02-28","equity":1279556.6708427628,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.050919348170328727,"return":0.013634116531797025},{"date":"2025-03-03","equity":1265519.802523003,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.061330860562187395,"return":-0.010970102879862775},{"date":"2025-03-04","equity":1237566.426050281,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.08206461106195828,"return":-0.0220884544176968},{"date":"2025-03-05","equity":1204734.8316038703,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.10641666343122447,"return":-0.026529157348905597},{"date":"2025-03-06","equity":1207469.0408311144,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.104388628929304,"return":0.002269552731038793},{"date":"2025-03-07","equity":1238411.3371761125,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.08143791837978565,"return":0.025625747160937573},{"date":"2025-03-10","equity":1232912.4551086505,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.08551658304219867,"return":-0.004440271097647441},{"date":"2025-03-11","equity":1231864.156151295,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.08629413379898077,"return":-0.0008502622818123973},{"date":"2025-03-12","equity":1215867.7681548954,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.09815907318970263,"return":-0.01298551298576378},{"date":"2025-03-13","equity":1218428.0285107603,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.09626006111562435,"return":0.002105706247769179},{"date":"2025-03-14","equity":1219967.3702967984,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.0951182910487155,"return":0.0012633834334225824},{"date":"2025-03-17","equity":1203778.1645706117,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.10712624839310891,"return":-0.013270195679289443},{"date":"2025-03-18","equity":1184147.8898598002,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.12168653661063789,"return":-0.01630721946000202},{"date":"2025-03-19","equity":1170150.5633620599,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.1320687197988185,"return":-0.011820589824635519},{"date":"2025-03-20","equity":1151380.0992790041,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.14599126398387485,"return":-0.016041067423943067},{"date":"2025-03-21","equity":1163399.58675782,"cash":6288.164436436104,"turnover":0.0,"drawdown":-0.13707609572990465,"return":0.010439200300875973},{"date":"2025-03-24","equity":1164589.0068514114,"cash":5819.912490463063,"turnover":20318.55913757239,"drawdown":-0.1361938717351039,"return":0.0010223659240811145},{"date":"2025-03-25","equity":1173679.1065269585,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.12945150703813213,"return":0.00780541428956405},{"date":"2025-03-26","equity":1173905.6373828452,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.12928348317700622,"return":0.00019300919188802723},{"date":"2025-03-27","equity":1158208.8757146054,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.14092618188287587,"return":-0.013371399853939536},{"date":"2025-03-28","equity":1146204.003503565,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.14983050961044886,"return":-0.010365032130869811},{"date":"2025-03-31","equity":1145003.3559041268,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.15072106134001162,"return":-0.001047499045342959},{"date":"2025-04-01","equity":1127042.1735345714,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.16404334010997157,"return":-0.015686576180707124},{"date":"2025-04-02","equity":1108594.5387954926,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.17772643332642835,"return":-0.016368184946641606},{"date":"2025-04-03","equity":1130896.9439512512,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.16118415606358882,"return":0.020117729589386624},{"date":"2025-04-04","equity":1127153.925808311,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.1639604505254607,"return":-0.003309778280824127},{"date":"2025-04-07","equity":1146736.420746177,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.1494356018152898,"return":0.017373399044698257},{"date":"2025-04-08","equity":1157493.0773394273,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.14145710826071678,"return":0.009380234549671851},{"date":"2025-04-09","equity":1167059.1309635353,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.13436171607068093,"return":0.008264458605744984},{"date":"2025-04-10","equity":1167568.9343134207,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.13398358159126356,"return":0.00043682735206784784},{"date":"2025-04-11","equity":1178690.9025661892,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.12573412682345386,"return":0.009525748695351055},{"date":"2025-04-14","equity":1180935.1240231108,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.12406952906727753,"return":0.0019039948913117666},{"date":"2025-04-15","equity":1179573.6696477735,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.12507935538871007,"return":-0.0011528612771709579},{"date":"2025-04-16","equity":1180905.3710448397,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.12409159762950295,"return":0.0011289683987807386},{"date":"2025-04-17","equity":1193431.8743307674,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.11480036248950365,"return":0.010607541969975598},{"date":"2025-04-18","equity":1206479.3331671872,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.10512272099119147,"return":0.010932721940023926},{"date":"2025-04-21","equity":1211481.8487257666,"cash":5819.912490463063,"turnover":0.0,"drawdown":-0.10141222435175967,"return":0.004146374845433121},{"date":"2025-04-22","equity":1202121.9504264751,"cash":6005.18039000862,"turnover":36377.63249115946,"drawdown":-0.10835470574502237,"return":-0.007725991362673934},{"date":"2025-04-23","equity":1208784.6503042502,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.10341280697098887,"return":0.0055424492293909555},{"date":"2025-04-24","equity":1201748.0586319133,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.10863203106884944,"return":-0.005821211967380502},{"date":"2025-04-25","equity":1190644.9767517457,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.1168674773200945,"return":-0.009239109479242669},{"date":"2025-04-28","equity":1193467.4886489892,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.11477394641812311,"return":0.002370573892600536},{"date":"2025-04-29","equity":1208844.8278606143,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.1033681717033833,"return":0.012884589951446701},{"date":"2025-04-30","equity":1212217.9049564665,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.10086627219259836,"return":0.002790330916021544},{"date":"2025-05-01","equity":1235664.5645900057,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.08347527145359135,"return":0.019341951259481904},{"date":"2025-05-02","equity":1228374.2503126515,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.08888268824415624,"return":-0.0058999136871527025},{"date":"2025-05-05","equity":1236968.7815409577,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.08250789962697136,"return":0.006996671597535364},{"date":"2025-05-06","equity":1218285.6170600227,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.09636569141365947,"return":-0.015103990302536507},{"date":"2025-05-07","equity":1210396.4365777853,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.10221730293278997,"return":-0.00647564115652588},{"date":"2025-05-08","equity":1202360.1307179332,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.1081780411928216,"return":-0.006639399800757451},{"date":"2025-05-09","equity":1190424.824487396,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.11703077001303408,"return":-0.009926565199239068},{"date":"2025-05-12","equity":1183457.7921504858,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.12219840013236138,"return":-0.005852559685917469},{"date":"2025-05-13","equity":1184384.3535614195,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.12151114529802087,"return":0.0007829272975168333},{"date":"2025-05-14","equity":1172743.6993072638,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.13014532304020832,"return":-0.009828443122498642},{"date":"2025-05-15","equity":1156294.2352374329,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.1423463208055994,"return":-0.01402647831708459},{"date":"2025-05-16","equity":1178842.5588515284,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.12562163938977966,"return":0.019500506814742913},{"date":"2025-05-19","equity":1166897.6877987138,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.1344814626888603,"return":-0.01013271107589786},{"date":"2025-05-20","equity":1162570.868969358,"cash":6005.18039000862,"turnover":0.0,"drawdown":-0.13769077739018498,"return":-0.003707967608983842},{"date":"2025-05-21","equity":1150235.9746605658,"cash":5750.164123810702,"turnover":6805.6959726203895,"drawdown":-0.14683989113997153,"return":-0.010610014957391223},{"date":"2025-05-22","equity":1160801.619195665,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.13900307622518704,"return":0.009185632137976851},{"date":"2025-05-23","equity":1163219.044706758,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.13721000849157372,"return":0.00208254836237054},{"date":"2025-05-26","equity":1186624.1126505507,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.11984985739675591,"return":0.02012094630869199},{"date":"2025-05-27","equity":1175466.1513523285,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.12812600914784023,"return":-0.009403113571743282},{"date":"2025-05-28","equity":1169436.2836320982,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.13259851975777948,"return":-0.005129767210474867},{"date":"2025-05-29","equity":1189932.076301749,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.11739625423102784,"return":0.017526215798601585},{"date":"2025-05-30","equity":1205978.6005696908,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.10549412745630038,"return":0.013485243895444476},{"date":"2025-06-02","equity":1186124.514564996,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.12022042236468256,"return":-0.01646305000380277},{"date":"2025-06-03","equity":1197019.3566575984,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.11213943301075413,"return":0.00918524316698588},{"date":"2025-06-04","equity":1202986.6025612194,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.10771337064017816,"return":0.004985087225559237},{"date":"2025-06-05","equity":1208902.7876508103,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.10332518141095415,"return":0.004917914361635578},{"date":"2025-06-06","equity":1207291.1293753146,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.10452059050965923,"return":-0.0013331578783333242},{"date":"2025-06-09","equity":1197924.3815706044,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.11146815236025187,"return":-0.0077584830839905194},{"date":"2025-06-10","equity":1221323.5922248035,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.09411234577033323,"return":0.01953312831275733},{"date":"2025-06-11","equity":1229530.9892102361,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.08802470474726798,"return":0.0067200838808672},{"date":"2025-06-12","equity":1239693.1973502713,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.08048712915929424,"return":0.008265109402864734},{"date":"2025-06-13","equity":1259466.9014398267,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.06582045561990202,"return":0.01595048204815508},{"date":"2025-06-16","equity":1287315.6253600863,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.045164328655665,"return":0.022111517093797994},{"date":"2025-06-17","equity":1289263.0189856824,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.043719895866039304,"return":0.0015127553703477847},{"date":"2025-06-18","equity":1294287.7352266654,"cash":5750.164123810702,"turnover":0.0,"drawdown":-0.03999293239977064,"return":0.003897355440270145},{"date":"2025-06-19","equity":1283226.9619125805,"cash":6414.132931062141,"turnover":13412.91017989114,"drawdown":-0.04819699728089688,"return":-0.008545838002666284},{"date":"2025-06-20","equity":1284801.71659165,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.04702896054493999,"return":0.001227183285427813},{"date":"2025-06-23","equity":1292506.1038209803,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.041314415015084704,"return":0.005996557390792301},{"date":"2025-06-24","equity":1291970.541951429,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.04171165526229781,"return":-0.00041435925754462755},{"date":"2025-06-25","equity":1287952.6421867323,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.0446918366130411,"return":-0.0031099004460489743},{"date":"2025-06-26","equity":1285975.2138785233,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.04615854691237098,"return":-0.0015353268772767548},{"date":"2025-06-27","equity":1279173.6326006001,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.05120345765358281,"return":-0.005289045391014602},{"date":"2025-06-30","equity":1279665.6979503443,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.05083847991283885,"return":0.00038467440009992693},{"date":"2025-07-01","equity":1249016.2604519732,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.07357196939557342,"return":-0.023951128445079628},{"date":"2025-07-02","equity":1239737.2172263584,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.0804544784657828,"return":-0.007429081205281518},{"date":"2025-07-03","equity":1227770.247445586,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.08933069296942098,"return":-0.009652827723883206},{"date":"2025-07-04","equity":1227875.2025175702,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.08925284504724484,"return":8.548429333798957e-05},{"date":"2025-07-07","equity":1218513.682592415,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.09619652924282718,"return":-0.007624162379011201},{"date":"2025-07-08","equity":1205422.3256158784,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.10590673113989735,"return":-0.010743709458136297},{"date":"2025-07-09","equity":1201209.3664768161,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.10903159313073008,"return":-0.0034950067287909947},{"date":"2025-07-10","equity":1175601.9010485194,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.1280253200474023,"return":-0.021318070057515626},{"date":"2025-07-11","equity":1189864.0250681222,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.11744672961100922,"return":0.01213176331790744},{"date":"2025-07-14","equity":1197065.68489855,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.11210507014264337,"return":0.0060525065710894665},{"date":"2025-07-15","equity":1218151.9832410463,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.09646481111262295,"return":0.017614988557861366},{"date":"2025-07-16","equity":1206250.2133809424,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.10529266512968216,"return":-0.009770348875874912},{"date":"2025-07-17","equity":1208574.3824316417,"cash":6414.132931062141,"turnover":0.0,"drawdown":-0.10356876815203031,"return":0.0019267719291713448},{"date":"2025-07-18","equity":1212500.412964206,"cash":6057.48151682947,"turnover":33638.518365377255,"drawdown":-0.10065672861376185,"return":0.0032484806807382416},{"date":"2025-07-21","equity":1228254.1495679626,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.08897177010793911,"return":0.01299276803151228},{"date":"2025-07-22","equity":1218546.3159841897,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.09617232420256383,"return":-0.007903766160438086},{"date":"2025-07-23","equity":1235874.7759340692,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.08331935220125031,"return":0.014220600171347408},{"date":"2025-07-24","equity":1253219.7757800322,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.07045411212638142,"return":0.014034593296763154},{"date":"2025-07-25","equity":1274471.5486553507,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.054691116307088006,"return":0.01695773820844071},{"date":"2025-07-28","equity":1293509.017667251,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.04057052758232205,"return":0.01493753943113596},{"date":"2025-07-29","equity":1287857.3147300438,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.04476254348112496,"return":-0.004369279889056887},{"date":"2025-07-30","equity":1280147.2998391178,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.050481263194787185,"return":-0.005986699615509905},{"date":"2025-07-31","equity":1300170.8501589813,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.03562927217120593,"return":0.015641598683510782},{"date":"2025-08-01","equity":1316476.500990064,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.02353494444668358,"return":0.012541160132215623},{"date":"2025-08-04","equity":1333751.6542649788,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.010721511400521688,"return":0.013122264819708462},{"date":"2025-08-05","equity":1323917.6989301532,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.018015613296839428,"return":-0.007373153242868913},{"date":"2025-08-06","equity":1305341.3530098873,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.031794174963051036,"return":-0.014031344950881208},{"date":"2025-08-07","equity":1279021.0033688496,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.05131666674705937,"return":-0.02016357604878416},{"date":"2025-08-08","equity":1300687.386903259,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.0352461433570439,"return":0.01693981840590708},{"date":"2025-08-11","equity":1302447.1703566627,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.033940865939408815,"return":0.0013529641873391007},{"date":"2025-08-12","equity":1297742.9534415316,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.03743010667246682,"return":-0.003611829348781126},{"date":"2025-08-13","equity":1307414.0130356578,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.030256828807851854,"return":0.007452215069617019},{"date":"2025-08-14","equity":1326288.536839348,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.016257100806135072,"return":0.014436531669004937},{"date":"2025-08-15","equity":1317071.0805591934,"cash":6057.48151682947,"turnover":0.0,"drawdown":-0.023093929227981258,"return":-0.00694981221968527},{"date":"2025-08-18","equity":1307774.8143523242,"cash":6534.030485709996,"turnover":32452.829842514388,"drawdown":-0.029989213033884465,"return":-0.007058287395485308},{"date":"2025-08-19","equity":1298816.3693133693,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.03663392604323612,"return":-0.006850143419677046},{"date":"2025-08-20","equity":1285077.7268328003,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.04682423652954326,"return":-0.010577817469171524},{"date":"2025-08-21","equity":1282599.2194268738,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.04866261030225938,"return":-0.001928682875887211},{"date":"2025-08-22","equity":1285685.1548544879,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.04637369127750435,"return":0.0024060013298565774},{"date":"2025-08-25","equity":1275878.4726494073,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.05364756398011328,"return":-0.007627592313757758},{"date":"2025-08-26","equity":1300395.265077766,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.035462817755974596,"return":0.019215617281674646},{"date":"2025-08-27","equity":1306740.9979607214,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.03075602169283065,"return":0.0048798492684267725},{"date":"2025-08-28","equity":1307760.2728868325,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.02999999881919735,"return":0.0007800129694421898},{"date":"2025-08-29","equity":1310315.8821454935,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.028104436585572823,"return":0.0019541878673372537},{"date":"2025-09-01","equity":1336053.6792664847,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.009014039243373406,"return":0.019642436966305077},{"date":"2025-09-02","equity":1334686.4917469528,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.010028117987815555,"return":-0.0010233028363669794},{"date":"2025-09-03","equity":1345852.1185214147,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.0017462805525001457,"return":0.0083657299624329},{"date":"2025-09-04","equity":1335263.7868474436,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.009599923111608177,"return":-0.007867381213920943},{"date":"2025-09-05","equity":1306996.4497525194,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.030566546417061136,"return":-0.02116985225942758},{"date":"2025-09-08","equity":1306292.350097938,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.031088795547834724,"return":-0.0005387158126670677},{"date":"2025-09-09","equity":1292016.1495769399,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.04167782689350841,"return":-0.0109287944003712},{"date":"2025-09-10","equity":1306887.6885013923,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.03064721748186483,"return":0.011510335168273267},{"date":"2025-09-11","equity":1341712.705773833,"cash":6534.030485709996,"turnover":0.0,"drawdown":-0.004816591261035841,"return":0.02664729156058887},{"date":"2025-09-12","equity":1362438.6768335744,"cash":6534.030485709996,"turnover":0.0,"drawdown":0.0,"return":0.015447398664819145},{"date":"2025-09-15","equity":1389905.5251133305,"cash":6534.030485709996,"turnover":0.0,"drawdown":0.0,"return":0.020160062061355566},{"date":"2025-09-16","equity":1394349.0525819138,"cash":6968.878301199864,"turnover":19209.116389036644,"drawdown":0.0,"return":0.0031969996437140047},{"date":"2025-09-17","equity":1398901.3110579087,"cash":6968.878301199864,"turnover":0.0,"drawdown":0.0,"return":0.003264791170880521},{"date":"2025-09-18","equity":1397534.300020124,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.0009772033430656135,"return":-0.0009772033430656135},{"date":"2025-09-19","equity":1407153.1645019308,"cash":6968.878301199864,"turnover":0.0,"drawdown":0.0,"return":0.006882739465978283},{"date":"2025-09-22","equity":1425071.4515661888,"cash":6968.878301199864,"turnover":0.0,"drawdown":0.0,"return":0.012733714791168582},{"date":"2025-09-23","equity":1415902.411620341,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.00643409138241513,"return":-0.00643409138241513},{"date":"2025-09-24","equity":1420707.119849953,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.0030625353637104835,"return":0.0033933893961757278},{"date":"2025-09-25","equity":1410649.6806288916,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.010120033575472531,"return":-0.007079178446099288},{"date":"2025-09-26","equity":1386620.8875003161,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.02698149908456493,"return":-0.017033848629138704},{"date":"2025-09-29","equity":1385440.4173471064,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.02780985765698063,"return":-0.0008513286968709899},{"date":"2025-09-30","equity":1372167.4051622318,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.037123785158852396,"return":-0.009580355833916143},{"date":"2025-10-01","equity":1348134.395457218,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.05398820952059291,"return":-0.017514633866537843},{"date":"2025-10-02","equity":1332168.4132330024,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.06519184580610582,"return":-0.011843019715256697},{"date":"2025-10-03","equity":1323507.700303599,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.07126923436082366,"return":-0.006501214743851347},{"date":"2025-10-06","equity":1307711.5951834952,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.08235366462061411,"return":-0.011935030764445353},{"date":"2025-10-07","equity":1304750.8458937157,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.08443127924584959,"return":-0.0022640690047288636},{"date":"2025-10-08","equity":1282483.1421483716,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.10005695452049734,"return":-0.017066632924917946},{"date":"2025-10-09","equity":1312333.333455114,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.07911050213459325,"return":0.023275308911069548},{"date":"2025-10-10","equity":1303610.0606089917,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.08523179018406979,"return":-0.006647147202422765},{"date":"2025-10-13","equity":1299897.763312639,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.08783678047580057,"return":-0.0028477053135187447},{"date":"2025-10-14","equity":1306092.7971137923,"cash":6968.878301199864,"turnover":0.0,"drawdown":-0.08348960630825641,"return":0.004765785414820645},{"date":"2025-10-15","equity":1309203.5489602685,"cash":6544.140488538903,"turnover":12577.938454891719,"drawdown":-0.08130673200882566,"return":0.0023817234528438203},{"date":"2025-10-16","equity":1286756.170623716,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.09705848839401066,"return":-0.017145827594478802},{"date":"2025-10-17","equity":1277320.1955708205,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.10367989326639448,"return":-0.007333149254160287},{"date":"2025-10-20","equity":1271390.531625547,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.10784085231076845,"return":-0.0046422689986699295},{"date":"2025-10-21","equity":1253053.1978524183,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.12070851150987427,"return":-0.014423053591317347},{"date":"2025-10-22","equity":1288315.4269003547,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.09596432832580848,"return":0.0281410470907153},{"date":"2025-10-23","equity":1312581.1498781508,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.0789366045922879,"return":0.018835234346435303},{"date":"2025-10-24","equity":1347428.2544609273,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.05448372221612441,"return":0.0265485334647777},{"date":"2025-10-27","equity":1351054.794142671,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.05193890968917503,"return":0.0026914528990595876},{"date":"2025-10-28","equity":1358848.6259807018,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.046469828241037736,"return":0.005768701515156849},{"date":"2025-10-29","equity":1345767.5320714624,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.05564908300392202,"return":-0.009626601270467883},{"date":"2025-10-30","equity":1356752.2326734927,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.04794090767702319,"return":0.00816240572034177},{"date":"2025-10-31","equity":1368760.5375241952,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.039514449594865275,"return":0.008850772131798745},{"date":"2025-11-03","equity":1363563.456120552,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.04316134140364536,"return":-0.0037969252189602454},{"date":"2025-11-04","equity":1346894.6113515259,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.0548581898323377,"return":-0.012224473084993304},{"date":"2025-11-05","equity":1350757.4812400243,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.05214753986159193,"return":0.0028679822875097294},{"date":"2025-11-06","equity":1354917.5260182756,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.049228356564726794,"return":0.003079786590878042},{"date":"2025-11-07","equity":1354967.2487557502,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.04919346516512724,"return":3.669798088790088e-05},{"date":"2025-11-10","equity":1342387.4036319605,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.058020984030910494,"return":-0.009284242947821597},{"date":"2025-11-11","equity":1347496.054689851,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.054436145493673815,"return":0.00380564585459342},{"date":"2025-11-12","equity":1327079.2996899267,"cash":6544.140488538903,"turnover":0.0,"drawdown":-0.06876297449406232,"return":-0.015151625067001406}],"trades":[{"date":"2022-12-21","asset":"US_EQ","side":"BUY","quantity":3161.1966726772353,"price":141.64648197,"notional":447772.3875,"commission":44.77723875},{"date":"2022-12-21","asset":"INTL_EQ","side":"BUY","quantity":3213.8129651880486,"price":170.28911403,"notional":547277.3625,"commission":54.72773625000001},{"date":"2023-01-19","asset":"US_EQ","side":"SELL","quantity":96.45555795273638,"price":141.689015195,"notional":13666.693016407467,"commission":1.3666693016407467},{"date":"2023-01-19","asset":"INTL_EQ","side":"BUY","quantity":84.952896839469,"price":160.905944895,"notional":13669.42613752222,"commission":1.366942613752222},{"date":"2023-02-17","asset":"US_EQ","side":"SELL","quantity":74.10407605538116,"price":157.92170352,"notional":11702.641928441433,"commission":1.1702641928441433},{"date":"2023-02-17","asset":"INTL_EQ","side":"BUY","quantity":65.70937634833508,"price":171.58597887000002,"notional":11274.807661666302,"commission":1.1274807661666302},{"date":"2023-03-20","asset":"US_EQ","side":"BUY","quantity":30.562278629323174,"price":156.89524437000003,"notional":4795.076174051689,"commission":0.4795076174051689},{"date":"2023-03-20","asset":"INTL_EQ","side":"SELL","quantity":27.744828895509826,"price":173.610019065,"notional":4816.780273504623,"commission":0.48167802735046233},{"date":"2023-04-18","asset":"US_EQ","side":"BUY","quantity":22.722918204560358,"price":162.53662642500004,"notional":3693.3064675004593,"commission":0.36933064675004595},{"date":"2023-04-18","asset":"INTL_EQ","side":"SELL","quantity":21.52587456444535,"price":182.38168046,"notional":3925.9251764347136,"commission":0.39259251764347136},{"date":"2023-05-17","asset":"US_EQ","side":"BUY","quantity":13.966483034835004,"price":172.27441329000004,"notional":2406.0676705509395,"commission":0.24060676705509396},{"date":"2023-05-17","asset":"INTL_EQ","side":"SELL","quantity":14.176341931431242,"price":195.02934804499998,"notional":2764.802724550031,"commission":0.2764802724550031},{"date":"2023-06-15","asset":"US_EQ","side":"BUY","quantity":20.36112124403044,"price":176.541326625,"notional":3594.579355993604,"commission":0.3594579355993604},{"date":"2023-06-15","asset":"INTL_EQ","side":"SELL","quantity":18.68585519226151,"price":202.335982695,"notional":3780.820872822701,"commission":0.3780820872822701},{"date":"2023-07-14","asset":"US_EQ","side":"SELL","quantity":16.601257804221234,"price":167.66841616,"notional":2783.5066022976134,"commission":0.27835066022976135},{"date":"2023-07-14","asset":"INTL_EQ","side":"BUY","quantity":16.39268319117132,"price":190.21851045000003,"notional":3118.1917789033614,"commission":0.31181917789033614},{"date":"2023-08-14","asset":"US_EQ","side":"BUY","quantity":52.420393898522406,"price":172.33341624000002,"notional":9033.785561178818,"commission":0.9033785561178819},{"date":"2023-08-14","asset":"INTL_EQ","side":"SELL","quantity":46.09070151332422,"price":201.6359177,"notional":9293.540897075907,"commission":0.9293540897075907},{"date":"2023-09-12","asset":"US_EQ","side":"BUY","quantity":167.79632389362087,"price":163.43907154500002,"notional":27424.475385837497,"commission":2.74244753858375},{"date":"2023-09-12","asset":"INTL_EQ","side":"SELL","quantity":130.60076153536284,"price":209.963801285,"notional":27421.432342680593,"commission":2.742143234268059},{"date":"2023-10-11","asset":"US_EQ","side":"SELL","quantity":36.86009929394257,"price":158.86105655,"notional":5855.634318373625,"commission":0.5855634318373625},{"date":"2023-10-11","asset":"INTL_EQ","side":"BUY","quantity":30.42068391596165,"price":199.88319366000002,"notional":6080.58345444381,"commission":0.608058345444381},{"date":"2023-11-09","asset":"US_EQ","side":"BUY","quantity":7.080650441377941,"price":165.87659341500003,"notional":1174.5141743781892,"commission":0.11745141743781892},{"date":"2023-11-09","asset":"INTL_EQ","side":"SELL","quantity":6.884768937613177,"price":209.581620395,"notional":1442.9210299901322,"commission":0.1442921029990132},{"date":"2023-12-08","asset":"US_EQ","side":"SELL","quantity":39.461450407839024,"price":151.764511395,"notional":5988.847740083713,"commission":0.5988847740083713},{"date":"2023-12-08","asset":"INTL_EQ","side":"BUY","quantity":35.05215636290911,"price":187.37446825500004,"notional":6567.879159691211,"commission":0.656787915969121},{"date":"2024-01-08","asset":"US_EQ","side":"SELL","quantity":102.18124840076155,"price":159.777910705,"notional":16326.306382702303,"commission":1.6326306382702302},{"date":"2024-01-08","asset":"INTL_EQ","side":"BUY","quantity":87.25879727164005,"price":185.89389423000003,"notional":16220.87763065127,"commission":1.622087763065127},{"date":"2024-02-06","asset":"US_EQ","side":"SELL","quantity":25.32416779193215,"price":150.93665278999998,"notional":3822.345121206564,"commission":0.3822345121206564},{"date":"2024-02-06","asset":"INTL_EQ","side":"BUY","quantity":24.104098362086138,"price":172.90244469,"notional":4167.657533852918,"commission":0.4167657533852918},{"date":"2024-03-06","asset":"US_EQ","side":"BUY","quantity":13.441892611475005,"price":160.42142067,"notional":2156.3675092263966,"commission":0.21563675092263965},{"date":"2024-03-06","asset":"INTL_EQ","side":"SELL","quantity":13.53336584070059,"price":185.293034885,"notional":2507.6384288324016,"commission":0.25076384288324016},{"date":"2024-04-04","asset":"US_EQ","side":"SELL","quantity":56.309200335693184,"price":157.71351392999998,"notional":8880.721851530507,"commission":0.8880721851530506},{"date":"2024-04-04","asset":"INTL_EQ","side":"BUY","quantity":51.51648072369216,"price":176.123105715,"notional":9073.242580563594,"commission":0.9073242580563594},{"date":"2024-05-03","asset":"US_EQ","side":"BUY","quantity":29.29038693545095,"price":160.02200070000004,"notional":4687.106318688004,"commission":0.46871063186880035},{"date":"2024-05-03","asset":"INTL_EQ","side":"SELL","quantity":26.50538096237004,"price":181.832807905,"notional":4819.5478449794755,"commission":0.48195478449794754},{"date":"2024-06-03","asset":"US_EQ","side":"BUY","quantity":24.724094435670693,"price":161.04025161,"notional":3981.5743887498097,"commission":0.39815743887498095},{"date":"2024-06-03","asset":"INTL_EQ","side":"SELL","quantity":21.874786930959278,"price":185.692414915,"notional":4061.9820109609095,"commission":0.40619820109609095},{"date":"2024-07-02","asset":"US_EQ","side":"SELL","quantity":84.66217898881824,"price":160.28918514,"notional":13570.431682294506,"commission":1.3570431682294506},{"date":"2024-07-02","asset":"INTL_EQ","side":"BUY","quantity":78.28042626713962,"price":175.61928052500002,"notional":13747.552140225373,"commission":1.3747552140225372},{"date":"2024-07-31","asset":"US_EQ","side":"SELL","quantity":44.094665679126656,"price":160.57137103,"notional":7080.340923206853,"commission":0.7080340923206854},{"date":"2024-07-31","asset":"INTL_EQ","side":"BUY","quantity":41.73754062867542,"price":171.22556085000002,"notional":7146.533802644611,"commission":0.714653380264461},{"date":"2024-08-29","asset":"US_EQ","side":"SELL","quantity":46.20903584088501,"price":165.60851916000001,"notional":7652.609997420333,"commission":0.7652609997420332},{"date":"2024-08-29","asset":"INTL_EQ","side":"BUY","quantity":44.107295595221316,"price":171.62168065500003,"notional":7569.768199198762,"commission":0.7569768199198762},{"date":"2024-09-27","asset":"US_EQ","side":"BUY","quantity":3.708695400651987,"price":188.84564181000002,"notional":700.3709632139197,"commission":0.07003709632139198},{"date":"2024-09-27","asset":"INTL_EQ","side":"SELL","quantity":7.476043658037713,"price":196.33778262,"notional":1467.8298345894382,"commission":0.1467829834589438},{"date":"2024-10-28","asset":"US_EQ","side":"SELL","quantity":71.02762742979336,"price":202.791359925,"notional":14403.789158734027,"commission":1.4403789158734028},{"date":"2024-10-28","asset":"INTL_EQ","side":"BUY","quantity":69.96913434702053,"price":201.65448222,"notional":14109.589558130043,"commission":1.4109589558130042},{"date":"2024-11-26","asset":"US_EQ","side":"SELL","quantity":27.51322450035321,"price":209.81350880000002,"notional":5772.646170821235,"commission":0.5772646170821235},{"date":"2024-11-26","asset":"INTL_EQ","side":"BUY","quantity":27.36028330339669,"price":205.026950835,"notional":5609.595459677185,"commission":0.5609595459677186},{"date":"2024-12-25","asset":"US_EQ","side":"SELL","quantity":96.5118036184309,"price":216.23008795500002,"notional":20868.755785109002,"commission":2.0868755785109},{"date":"2024-12-25","asset":"INTL_EQ","side":"BUY","quantity":105.46271259353942,"price":198.17100805500002,"notional":20899.652066876453,"commission":2.0899652066876455},{"date":"2025-01-23","asset":"US_EQ","side":"BUY","quantity":60.928276686437826,"price":202.61513025000002,"notional":12344.99071673064,"commission":1.234499071673064},{"date":"2025-01-23","asset":"INTL_EQ","side":"SELL","quantity":62.51291163563513,"price":193.11514376,"notional":12072.189917371854,"commission":1.2072189917371854},{"date":"2025-02-21","asset":"US_EQ","side":"BUY","quantity":55.26371389432149,"price":197.96119756500002,"notional":10940.070984409413,"commission":1.0940070984409414},{"date":"2025-02-21","asset":"INTL_EQ","side":"SELL","quantity":55.865003101450796,"price":195.46702616,"notional":10919.766022659764,"commission":1.0919766022659763},{"date":"2025-03-24","asset":"US_EQ","side":"SELL","quantity":53.16938587773899,"price":186.689565055,"notional":9926.169523756551,"commission":0.9926169523756551},{"date":"2025-03-24","asset":"INTL_EQ","side":"BUY","quantity":58.39083816688469,"price":177.97979854500002,"notional":10392.389613815836,"commission":1.0392389613815836},{"date":"2025-04-22","asset":"US_EQ","side":"BUY","quantity":97.15229451570504,"price":186.24741190500004,"notional":18094.363414182393,"commission":1.8094363414182393},{"date":"2025-04-22","asset":"INTL_EQ","side":"SELL","quantity":96.83762587145242,"price":188.80335936,"notional":18283.269076977063,"commission":1.8283269076977062},{"date":"2025-05-21","asset":"US_EQ","side":"BUY","quantity":19.94510801441871,"price":176.98654888500002,"notional":3530.0158346105227,"commission":0.35300158346105226},{"date":"2025-05-21","asset":"INTL_EQ","side":"SELL","quantity":18.038510035122684,"price":181.59371986,"notional":3275.6801380098673,"commission":0.3275680138009867},{"date":"2025-06-19","asset":"US_EQ","side":"SELL","quantity":35.2221245476733,"price":199.849107045,"notional":7039.110139080284,"commission":0.7039110139080285},{"date":"2025-06-19","asset":"INTL_EQ","side":"BUY","quantity":31.74657935269623,"price":200.77123806000003,"notional":6373.800040810856,"commission":0.6373800040810856},{"date":"2025-07-18","asset":"US_EQ","side":"BUY","quantity":92.90341088229881,"price":182.94164662500003,"notional":16995.902963886692,"commission":1.6995902963886693},{"date":"2025-07-18","asset":"INTL_EQ","side":"SELL","quantity":85.59040297256664,"price":194.44487727,"notional":16642.615401490562,"commission":1.6642615401490561},{"date":"2025-08-18","asset":"US_EQ","side":"BUY","quantity":83.29356945959483,"price":191.92979601000002,"notional":15986.517795324804,"commission":1.5986517795324804},{"date":"2025-08-18","asset":"INTL_EQ","side":"SELL","quantity":76.74842971104935,"price":214.549172005,"notional":16466.31204718958,"commission":1.6466312047189582},{"date":"2025-09-16","asset":"US_EQ","side":"SELL","quantity":47.26335795959672,"price":207.83420777,"notional":9822.942558082708,"commission":0.9822942558082708},{"date":"2025-09-16","asset":"INTL_EQ","side":"BUY","quantity":41.538948064619085,"price":225.96079747500002,"notional":9386.173830953938,"commission":0.9386173830953938},{"date":"2025-10-15","asset":"US_EQ","side":"SELL","quantity":30.82291586844257,"price":197.16594121,"notional":6077.229218038124,"commission":0.6077229218038124},{"date":"2025-10-15","asset":"INTL_EQ","side":"BUY","quantity":30.920786662239927,"price":210.23751135000003,"notional":6500.709236853596,"commission":0.6500709236853596}],"weights":{"US_EQ":0.45,"INTL_EQ":0.55,"GOVT_BD":0.0,"CREDIT":0.0,"COMDTY":0.0},"riskContributions":{"US_EQ":0.4097812827043565,"INTL_EQ":0.5902187172956436,"GOVT_BD":-0.0,"CREDIT":0.0,"COMDTY":0.0},"volatility":{"US_EQ":0.17724068240385213,"INTL_EQ":0.1958261783434101,"GOVT_BD":0.06056767362472123,"CREDIT":0.08755650526540068,"COMDTY":0.2253421906236284},"optimizer":{"expectedReturn":0.6278077694237856,"volatility":0.1750404687458229,"sharpe":3.472384265071788,"iterations":4}};
+
+    const colors = {
+      text: "#172126",
+      muted: "#64727a",
+      line: "#d9e2e2",
+      teal: "#147d7e",
+      blue: "#2f5f98",
+      gold: "#b3831b",
+      red: "#b84a52"
+    };
+
+    const money = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0
+    });
+
+    function pct(value) {
+      return `${(value * 100).toFixed(2)}%`;
+    }
+
+    function setupCanvas(canvas) {
+      const ratio = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function range(values) {
+      let min = Math.min(...values);
+      let max = Math.max(...values);
+      if (Math.abs(max - min) < 1e-12) {
+        max += 1;
+        min -= 1;
+      }
+      return [min, max];
+    }
+
+    function drawGrid(ctx, width, height, padding) {
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i <= 4; i += 1) {
+        const y = padding.top + ((height - padding.top - padding.bottom) * i / 4);
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(width - padding.right, y);
+      }
+      ctx.stroke();
+    }
+
+    function drawLineChart(canvas, series, key, color, formatter) {
+      const { ctx, width, height } = setupCanvas(canvas);
+      const padding = { top: 16, right: 18, bottom: 30, left: 66 };
+      const values = series.map(point => point[key]);
+      const [min, max] = range(values);
+      const plotW = width - padding.left - padding.right;
+      const plotH = height - padding.top - padding.bottom;
+
+      ctx.clearRect(0, 0, width, height);
+      drawGrid(ctx, width, height, padding);
+
+      ctx.fillStyle = colors.muted;
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(formatter(max), padding.left - 8, padding.top + 4);
+      ctx.fillText(formatter(min), padding.left - 8, height - padding.bottom);
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      values.forEach((value, index) => {
+        const x = padding.left + (plotW * index / Math.max(values.length - 1, 1));
+        const y = padding.top + plotH - ((value - min) / (max - min)) * plotH;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function drawRiskChart(canvas, series) {
+      const { ctx, width, height } = setupCanvas(canvas);
+      const padding = { top: 16, right: 18, bottom: 28, left: 58 };
+      const values = series.map(point => point.drawdown);
+      const returns = series.map(point => point.return);
+      const [min, max] = range(values.concat(returns));
+      const plotW = width - padding.left - padding.right;
+      const plotH = height - padding.top - padding.bottom;
+
+      ctx.clearRect(0, 0, width, height);
+      drawGrid(ctx, width, height, padding);
+
+      returns.forEach((value, index) => {
+        const x = padding.left + (plotW * index / Math.max(returns.length - 1, 1));
+        const yZero = padding.top + plotH - ((0 - min) / (max - min)) * plotH;
+        const y = padding.top + plotH - ((value - min) / (max - min)) * plotH;
+        ctx.strokeStyle = value >= 0 ? "rgba(47, 125, 82, 0.34)" : "rgba(184, 74, 82, 0.34)";
+        ctx.beginPath();
+        ctx.moveTo(x, yZero);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      });
+
+      ctx.strokeStyle = colors.red;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      values.forEach((value, index) => {
+        const x = padding.left + (plotW * index / Math.max(values.length - 1, 1));
+        const y = padding.top + plotH - ((value - min) / (max - min)) * plotH;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function drawHistogram(canvas, series) {
+      const { ctx, width, height } = setupCanvas(canvas);
+      const padding = { top: 16, right: 18, bottom: 28, left: 36 };
+      const values = series.slice(1).map(point => point.return);
+      const [min, max] = range(values);
+      const binCount = 24;
+      const bins = Array.from({ length: binCount }, () => 0);
+      values.forEach(value => {
+        const rawIndex = Math.floor(((value - min) / (max - min)) * binCount);
+        const index = Math.max(0, Math.min(binCount - 1, rawIndex));
+        bins[index] += 1;
+      });
+      const maxBin = Math.max(...bins, 1);
+      const plotW = width - padding.left - padding.right;
+      const plotH = height - padding.top - padding.bottom;
+      const varCutoff = -data.risk.historical_var_95;
+
+      ctx.clearRect(0, 0, width, height);
+      bins.forEach((count, index) => {
+        const binStart = min + ((max - min) * index / binCount);
+        const barWidth = plotW / binCount - 2;
+        const barHeight = (count / maxBin) * plotH;
+        const x = padding.left + index * (plotW / binCount);
+        const y = padding.top + plotH - barHeight;
+        ctx.fillStyle = binStart <= varCutoff ? colors.red : colors.blue;
+        ctx.globalAlpha = binStart <= varCutoff ? 0.82 : 0.72;
+        ctx.fillRect(x, y, Math.max(1, barWidth), barHeight);
+      });
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = colors.muted;
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`Worst ${pct(min)}`, padding.left, height - 6);
+      ctx.textAlign = "right";
+      ctx.fillText(`Best ${pct(max)}`, width - padding.right, height - 6);
+    }
+
+    function renderCharts() {
+      drawLineChart(document.getElementById("equityChart"), data.equity, "equity", colors.teal, money.format);
+      drawRiskChart(document.getElementById("riskChart"), data.equity);
+      drawHistogram(document.getElementById("histogramChart"), data.equity);
+      document.getElementById("optimizerSummary").textContent =
+        `Optimizer Sharpe ${data.optimizer.sharpe.toFixed(2)} | Iterations ${data.optimizer.iterations}`;
+    }
+
+    renderCharts();
+    window.addEventListener("resize", renderCharts);
+  </script>
+</body>
+</html>
