@@ -1,3 +1,0 @@
-[console_scripts]
-qrpie = qrpie.cli:main
-qrpie-app = qrpie.streamlit_app:main

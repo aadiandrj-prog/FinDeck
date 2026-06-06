@@ -1,4 +1,5 @@
-# End-to-End Quantitative Risk & Portfolio Intelligence Engine
+# FinDeck
+### Quantitative Portfolio Optimization & Risk Analytics Platform
 
 This repository contains an institutional-style portfolio engine split into four decoupled layers:
 
